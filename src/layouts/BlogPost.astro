@@ -276,6 +276,11 @@ const { title, description, pubDate, updatedDate, heroImage, category } = Astro.
 	<Footer />
 
 	<script>
+		// Interactive explainers load only on posts that use them.
+		if (document.querySelector('[data-explainer]')) import('../scripts/explainers');
+	</script>
+
+	<script>
 	document.addEventListener("DOMContentLoaded", () => {
 		const toc = document.getElementById("toc");
 		const headings = Array.from(document.querySelectorAll(".prose h2, .prose h3"));

@@ -1,0 +1,702 @@
+// Interactive, animated explainers for blog posts.
+// A post opts in with an empty element such as <figure class="explainer" data-explainer="huffman"></figure>.
+// If the paragraph just before it holds only a static image, that image is the no-JS / RSS fallback and is hidden here.
+
+const NS = 'http://www.w3.org/2000/svg';
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C = { ink: '#222', muted: '#667', line: '#c9ced9', blue: '#2f6db5', green: '#3c8a3a', amber: '#c27c00', red: '#c0392b', purple: '#6b4fa8', accent: '#fc3d21' };
+
+type Attrs = Record<string, string | number>;
+function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Attrs = {}, parent?: Element, text?: string): SVGElementTagNameMap[K] {
+	const e = document.createElementNS(NS, tag);
+	for (const k in attrs) e.setAttribute(k, String(attrs[k]));
+	if (text !== undefined) e.textContent = text;
+	parent?.appendChild(e);
+	return e;
+}
+function set(e: Element, attrs: Attrs) {
+	for (const k in attrs) e.setAttribute(k, String(attrs[k]));
+}
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+function tween(ms: number, fn: (t: number) => void): Promise<void> {
+	if (REDUCE || ms <= 0) {
+		fn(1);
+		return Promise.resolve();
+	}
+	return new Promise((resolve) => {
+		const t0 = performance.now();
+		const step = (now: number) => {
+			const t = Math.min(1, Math.max(0, (now - t0) / ms));
+			fn(ease(t));
+			if (t < 1) requestAnimationFrame(step);
+			else resolve();
+		};
+		requestAnimationFrame(step);
+	});
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, REDUCE ? 0 : ms));
+const H2 = (p: number) => (p <= 0 || p >= 1 ? 0 : -p * Math.log2(p) - (1 - p) * Math.log2(1 - p));
+
+function onVisibility(target: Element, enter: () => void, leave?: () => void) {
+	new IntersectionObserver(
+		(entries) => entries.forEach((e) => (e.isIntersecting ? enter() : leave?.())),
+		{ threshold: 0.35 },
+	).observe(target);
+}
+
+interface Shell {
+	controls: HTMLDivElement;
+	svg: SVGSVGElement;
+	status: HTMLParagraphElement;
+}
+function shell(fig: HTMLElement, title: string, w: number, h: number, label: string): Shell {
+	fig.innerHTML = '';
+	const head = document.createElement('div');
+	head.className = 'explainer-head';
+	head.innerHTML = `<div class="explainer-title"><span class="explainer-tag">Interactive</span>${title}</div>`;
+	const controls = document.createElement('div');
+	controls.className = 'explainer-controls';
+	head.appendChild(controls);
+	const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': label });
+	const status = document.createElement('p');
+	status.className = 'explainer-status';
+	status.setAttribute('aria-live', 'polite');
+	fig.append(head, svg, status);
+	return { controls, svg, status };
+}
+function button(parent: HTMLElement, label: string, onClick: () => void): HTMLButtonElement {
+	const b = document.createElement('button');
+	b.type = 'button';
+	b.textContent = label;
+	b.addEventListener('click', onClick);
+	parent.appendChild(b);
+	return b;
+}
+function slider(parent: HTMLElement, label: string, min: number, max: number, step: number, value: number, onInput: (v: number) => void) {
+	const wrap = document.createElement('label');
+	const text = document.createElement('span');
+	const input = document.createElement('input');
+	Object.assign(input, { type: 'range', min: String(min), max: String(max), step: String(step), value: String(value) });
+	input.addEventListener('input', () => onInput(Number(input.value)));
+	wrap.append(text, input);
+	parent.appendChild(wrap);
+	return { input, setText: (s: string) => (text.textContent = s) };
+}
+
+// ---------------------------------------------------------------------------
+// 1. Noisy channel: bits travel through a BSC or BEC
+// ---------------------------------------------------------------------------
+function channel(fig: HTMLElement) {
+	const W = 900, H = 310;
+	const { controls, svg, status } = shell(fig, 'Bits through a noisy channel', W, H, 'Animated bits passing through a noisy channel');
+	let mode: 'bsc' | 'bec' = 'bsc';
+	let p = 0.1;
+	let paused = false, visible = false, raf = 0, last = 0, spawnAcc = 0;
+	let sent = 0, damaged = 0;
+	const received: { v: string; kind: 'ok' | 'flip' | 'erase' }[] = [];
+
+	const bsc = button(controls, 'Bit flips (BSC)', () => setMode('bsc'));
+	const bec = button(controls, 'Erasures (BEC)', () => setMode('bec'));
+	const sl = slider(controls, '', 0, 0.5, 0.01, p, (v) => {
+		p = v;
+		reset();
+	});
+	const pause = button(controls, 'Pause', () => {
+		paused = !paused;
+		pause.textContent = paused ? 'Play' : 'Pause';
+		loop();
+	});
+
+	// static scene
+	const box = (x: number, label: string, sub: string, c: string) => {
+		el('rect', { x, y: 95, width: 110, height: 90, rx: 12, fill: '#f6f7fa', stroke: c, 'stroke-width': 2.5 }, svg);
+		el('text', { x: x + 55, y: 135, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: c }, svg, label);
+		el('text', { x: x + 55, y: 158, 'text-anchor': 'middle', 'font-size': 13, fill: C.muted }, svg, sub);
+	};
+	box(15, 'Sender', 'random bits', C.blue);
+	box(775, 'Receiver', 'what arrives', C.green);
+	el('line', { x1: 125, y1: 140, x2: 775, y2: 140, stroke: C.line, 'stroke-width': 2, 'stroke-dasharray': '6 6' }, svg);
+	const chan = el('rect', { x: 360, y: 80, width: 180, height: 120, rx: 14, fill: '#fff4f2', stroke: C.red, 'stroke-width': 2.5 }, svg);
+	const chanLabel = el('text', { x: 450, y: 104, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: C.red }, svg, 'noisy channel');
+	// noise squiggle
+	let d = 'M372,182';
+	for (let x = 376; x <= 528; x += 4) d += ` L${x},${182 + Math.sin(x * 0.9) * 6 + Math.cos(x * 2.3) * 4}`;
+	el('path', { d, fill: 'none', stroke: C.red, 'stroke-width': 1.5, opacity: 0.6 }, svg);
+	const bitsLayer = el('g', {}, svg);
+	el('text', { x: 125, y: 236, 'font-size': 13, fill: C.muted }, svg, 'last 24 bits received:');
+	const strip = el('g', {}, svg);
+	const stats = el('text', { x: 450, y: 300, 'text-anchor': 'middle', 'font-size': 15, fill: C.ink }, svg);
+
+	type Bit = { g: SVGGElement; circle: SVGCircleElement; text: SVGTextElement; x: number; v: string; kind: 'ok' | 'flip' | 'erase'; hit: boolean };
+	let bits: Bit[] = [];
+
+	function capacity() {
+		return mode === 'bsc' ? 1 - H2(p) : 1 - p;
+	}
+	function setMode(m: 'bsc' | 'bec') {
+		mode = m;
+		bsc.classList.toggle('on', m === 'bsc');
+		bec.classList.toggle('on', m === 'bec');
+		chanLabel.textContent = m === 'bsc' ? 'flips bits' : 'erases bits';
+		reset();
+	}
+	function reset() {
+		sl.setText(`${mode === 'bsc' ? 'p' : 'ε'} = ${p.toFixed(2)}`);
+		sent = damaged = 0;
+		received.length = 0;
+		bits.forEach((b) => b.g.remove());
+		bits = [];
+		drawStrip();
+		updateText();
+	}
+	function updateText() {
+		const rate = sent ? ((100 * damaged) / sent).toFixed(1) : '0.0';
+		const cap = capacity().toFixed(2);
+		stats.textContent = `sent ${sent} · ${mode === 'bsc' ? 'flipped' : 'erased'} ${damaged} (${rate}%) · capacity ${mode === 'bsc' ? '1 − H₂(p)' : '1 − ε'} = ${cap} bit per use`;
+		status.textContent =
+			mode === 'bsc'
+				? p >= 0.5
+					? 'At p = 0.5 the output is independent of the input: nothing gets through, capacity is 0.'
+					: `Each bit is flipped with probability ${p.toFixed(2)} and the receiver cannot tell which ones. Even so, a good code can deliver ${cap} bit per channel use with almost no errors.`
+				: `Each bit is lost with probability ${p.toFixed(2)}, but the receiver knows which ones (shown as ?). Known losses are cheaper: capacity is ${cap}, against ${(1 - H2(p)).toFixed(2)} for hidden flips at the same rate.`;
+	}
+	function drawStrip() {
+		strip.innerHTML = '';
+		received.slice(-24).forEach((r, i) => {
+			const x = 125 + i * 27;
+			const fill = r.kind === 'flip' ? C.red : r.kind === 'erase' ? C.amber : '#e9ecf2';
+			const color = r.kind === 'ok' ? C.ink : '#fff';
+			el('rect', { x, y: 245, width: 23, height: 26, rx: 5, fill }, strip);
+			el('text', { x: x + 11.5, y: 263, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: color, 'font-family': 'DM Mono, monospace' }, strip, r.v);
+		});
+	}
+	function spawn() {
+		const v = Math.random() < 0.5 ? '0' : '1';
+		const g = el('g', {}, bitsLayer);
+		const circle = el('circle', { r: 15, cx: 0, cy: 140, fill: '#fff', stroke: C.blue, 'stroke-width': 2.5 }, g);
+		const text = el('text', { x: 0, y: 145, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: C.blue, 'font-family': 'DM Mono, monospace' }, g, v);
+		bits.push({ g, circle, text, x: 130, v, kind: 'ok', hit: false });
+		sent++;
+	}
+	function frame(now: number) {
+		const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+		last = now;
+		spawnAcc += dt;
+		if (spawnAcc > 0.28) {
+			spawnAcc = 0;
+			spawn();
+		}
+		for (const b of bits) {
+			b.x += 300 * dt;
+			if (!b.hit && b.x >= 450) {
+				b.hit = true;
+				if (Math.random() < p) {
+					damaged++;
+					if (mode === 'bsc') {
+						b.v = b.v === '0' ? '1' : '0';
+						b.kind = 'flip';
+						set(b.circle, { fill: C.red, stroke: C.red });
+						set(b.text, { fill: '#fff' });
+					} else {
+						b.v = '?';
+						b.kind = 'erase';
+						set(b.circle, { fill: C.amber, stroke: C.amber });
+						set(b.text, { fill: '#fff' });
+					}
+					b.text.textContent = b.v;
+				} else {
+					set(b.circle, { stroke: C.green });
+					set(b.text, { fill: C.green });
+				}
+			}
+			b.g.setAttribute('transform', `translate(${b.x},0)`);
+		}
+		const done = bits.filter((b) => b.x >= 760);
+		if (done.length) {
+			done.forEach((b) => {
+				b.g.remove();
+				received.push({ v: b.v, kind: b.kind });
+			});
+			bits = bits.filter((b) => b.x < 760);
+			if (received.length > 48) received.splice(0, received.length - 48);
+			drawStrip();
+		}
+		updateText();
+		raf = requestAnimationFrame(frame);
+	}
+	function loop() {
+		cancelAnimationFrame(raf);
+		if (visible && !paused && !REDUCE) {
+			last = performance.now();
+			raf = requestAnimationFrame(frame);
+		}
+	}
+	setMode('bsc');
+	if (REDUCE) {
+		// Show a static snapshot instead of a moving stream.
+		for (let i = 0; i < 24; i++) {
+			const hit = Math.random() < p;
+			received.push({ v: hit ? (Math.random() < 0.5 ? '0' : '1') : Math.random() < 0.5 ? '0' : '1', kind: hit ? 'flip' : 'ok' });
+		}
+		drawStrip();
+		pause.disabled = true;
+	}
+	void chan;
+	onVisibility(fig, () => ((visible = true), loop()), () => ((visible = false), loop()));
+}
+
+// ---------------------------------------------------------------------------
+// 2. Huffman tree, merge by merge
+// ---------------------------------------------------------------------------
+function huffman(fig: HTMLElement) {
+	const W = 900, H = 400;
+	const { controls, svg, status } = shell(fig, 'Building a Huffman code', W, H, 'Animated construction of a Huffman tree');
+	type N = { id: string; label: string; w: number; kids?: [string, string]; leaf: boolean; color: string };
+	const nodes: Record<string, N> = {
+		A: { id: 'A', label: 'A', w: 0.4, leaf: true, color: C.blue },
+		B: { id: 'B', label: 'B', w: 0.2, leaf: true, color: C.green },
+		C: { id: 'C', label: 'C', w: 0.2, leaf: true, color: C.green },
+		D: { id: 'D', label: 'D', w: 0.1, leaf: true, color: C.amber },
+		E: { id: 'E', label: 'E', w: 0.1, leaf: true, color: C.amber },
+		DE: { id: 'DE', label: '0.2', w: 0.2, kids: ['D', 'E'], leaf: false, color: '#555' },
+		BC: { id: 'BC', label: '0.4', w: 0.4, kids: ['B', 'C'], leaf: false, color: '#555' },
+		N6: { id: 'N6', label: '0.6', w: 0.6, kids: ['BC', 'DE'], leaf: false, color: '#555' },
+		R: { id: 'R', label: '1.0', w: 1, kids: ['A', 'N6'], leaf: false, color: '#555' },
+	};
+	const steps = [
+		{ forest: ['D', 'E', 'B', 'C', 'A'], next: ['D', 'E'], text: 'Start with the five symbols, least likely first. The two smallest, D and E (0.1 each), merge first.' },
+		{ forest: ['B', 'C', 'DE', 'A'], next: ['B', 'C'], text: 'D + E become one node of weight 0.2. The smallest weights are now 0.2 three times; B and C merge next (any tie-break gives an optimal code).' },
+		{ forest: ['DE', 'BC', 'A'], next: ['DE', 'BC'], text: 'B + C → 0.4. Now the D+E node (0.2) and one of the 0.4 nodes are the two smallest: merge the D+E node with B+C.' },
+		{ forest: ['A', 'N6'], next: ['A', 'N6'], text: 'Those two become 0.6. Only A (0.4) and the 0.6 node remain.' },
+		{ forest: ['R'], next: [], text: 'A + 0.6 → the root, weight 1.0. Every symbol is now a leaf of one tree.' },
+		{ forest: ['R'], next: [], text: 'Label left branches 0 and right branches 1. Each code is the path from the root: A = 0, B = 100, C = 101, D = 110, E = 111. Average length 0.4×1 + 0.6×3 = 2.2 bits, against 2.12 bits of entropy.' },
+	];
+	const created = (id: string, k: number) => {
+		const order: Record<string, number> = { DE: 1, BC: 2, N6: 3, R: 4 };
+		return nodes[id].leaf || order[id] <= k;
+	};
+	function layout(k: number) {
+		const pos: Record<string, { x: number; y: number }> = {};
+		const leafCount = (id: string): number => (nodes[id].kids ? nodes[id].kids!.reduce((s, c) => s + leafCount(c), 0) : 1);
+		const forest = steps[k].forest;
+		const GAP = 112, TGAP = 46;
+		const total = forest.reduce((s, id) => s + leafCount(id) * GAP, 0) + TGAP * (forest.length - 1);
+		let cursor = (W - total) / 2 + GAP / 2;
+		const place = (id: string, depth: number): number => {
+			const n = nodes[id];
+			let x: number;
+			if (n.kids) {
+				const xs = n.kids.map((c) => place(c, depth + 1));
+				x = (xs[0] + xs[1]) / 2;
+			} else {
+				x = cursor;
+				cursor += GAP;
+			}
+			pos[id] = { x, y: 62 + depth * 92 };
+			return x;
+		};
+		forest.forEach((id) => {
+			place(id, 0);
+			cursor += TGAP;
+		});
+		return pos;
+	}
+	const edgeLayer = el('g', {}, svg);
+	const nodeLayer = el('g', {}, svg);
+	const views: Record<string, { g: SVGGElement; shape: SVGElement; code?: SVGTextElement }> = {};
+	const edges: { p: string; c: string; line: SVGLineElement; bit: SVGGElement }[] = [];
+	for (const id in nodes) {
+		const n = nodes[id];
+		const g = el('g', { opacity: 0 }, nodeLayer);
+		let shape: SVGElement;
+		if (n.leaf) {
+			shape = el('rect', { x: -40, y: -26, width: 80, height: 52, rx: 12, fill: '#fff', stroke: n.color, 'stroke-width': 2.5 }, g);
+			el('text', { x: 0, y: -2, 'text-anchor': 'middle', 'font-size': 19, 'font-weight': 700, fill: n.color }, g, n.label);
+			el('text', { x: 0, y: 17, 'text-anchor': 'middle', 'font-size': 13, fill: C.muted }, g, `p = ${n.w}`);
+			const code = el('text', { x: 0, y: 50, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: n.color, 'font-family': 'DM Mono, monospace', opacity: 0 }, g, '');
+			views[id] = { g, shape, code };
+		} else {
+			shape = el('circle', { r: 25, fill: '#fff', stroke: '#555', 'stroke-width': 2.5 }, g);
+			el('text', { x: 0, y: 6, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: '#444' }, g, n.label);
+			views[id] = { g, shape };
+			n.kids!.forEach((c, i) => {
+				const line = el('line', { stroke: '#9aa0ad', 'stroke-width': 2.5, opacity: 0 }, edgeLayer);
+				const bit = el('g', { opacity: 0 }, edgeLayer);
+				el('circle', { r: 12, fill: '#fff', stroke: '#9aa0ad', 'stroke-width': 1.5 }, bit);
+				el('text', { y: 5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#333' }, bit, String(i));
+				edges.push({ p: id, c, line, bit });
+			});
+		}
+	}
+	const codes: Record<string, string> = { A: '0', B: '100', C: '101', D: '110', E: '111' };
+	let cur: Record<string, { x: number; y: number }> = layout(0);
+	let step = 0, busy = false, playing = false;
+
+	function paint(k: number, pos: Record<string, { x: number; y: number }>, appear = 1) {
+		for (const id in nodes) {
+			const v = views[id], on = created(id, k);
+			const isNew = !nodes[id].leaf && !created(id, k - 1) && on;
+			const p = pos[id] ?? { x: W / 2, y: 62 };
+			v.g.setAttribute('transform', `translate(${p.x},${p.y}) scale(${isNew ? 0.6 + 0.4 * appear : 1})`);
+			v.g.setAttribute('opacity', String(on ? (isNew ? appear : 1) : 0));
+			const hl = steps[k].next.includes(id);
+			set(v.shape, { stroke: hl ? C.accent : nodes[id].color, 'stroke-width': hl ? 4 : 2.5 });
+			if (v.code) {
+				v.code.textContent = codes[id];
+				v.code.setAttribute('opacity', k === 5 ? String(appear) : '0');
+			}
+		}
+		for (const e of edges) {
+			const on = created(e.p, k);
+			const isNew = !created(e.p, k - 1) && on;
+			const a = pos[e.p], b = pos[e.c];
+			if (!on || !a || !b) {
+				e.line.setAttribute('opacity', '0');
+				e.bit.setAttribute('opacity', '0');
+				continue;
+			}
+			const sy = a.y + 25, ty = b.y - (nodes[e.c].leaf ? 26 : 25);
+			set(e.line, { x1: a.x, y1: sy, x2: b.x, y2: ty, opacity: on ? (isNew ? appear : 1) : 0 });
+			e.bit.setAttribute('transform', `translate(${(a.x + b.x) / 2},${(sy + ty) / 2})`);
+			e.bit.setAttribute('opacity', k === 5 ? String(appear) : '0');
+		}
+	}
+	async function go(k: number) {
+		if (busy || k < 0 || k >= steps.length) return;
+		busy = true;
+		const from = cur, to = layout(k);
+		const forward = k > step;
+		step = k;
+		status.textContent = steps[k].text;
+		await tween(forward ? 750 : 400, (t) => {
+			const mid: Record<string, { x: number; y: number }> = {};
+			for (const id in to) {
+				const a = from[id] ?? to[id], b = to[id];
+				mid[id] = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+			}
+			paint(k, mid, forward ? t : 1);
+		});
+		cur = to;
+		busy = false;
+		prev.disabled = step === 0;
+		next.disabled = step === steps.length - 1;
+	}
+	async function play() {
+		if (playing) return;
+		playing = true;
+		playBtn.textContent = 'Playing…';
+		if (step === steps.length - 1) {
+			cur = layout(0);
+			step = 0;
+			paint(0, cur);
+			status.textContent = steps[0].text;
+			await sleep(900);
+		}
+		while (step < steps.length - 1) {
+			await go(step + 1);
+			await sleep(1700);
+		}
+		playing = false;
+		playBtn.textContent = 'Replay';
+	}
+	const prev = button(controls, '◀ Back', () => !playing && go(step - 1));
+	const next = button(controls, 'Next ▶', () => !playing && go(step + 1));
+	const playBtn = button(controls, 'Play', play);
+	paint(0, cur);
+	status.textContent = steps[0].text;
+	prev.disabled = true;
+	let started = false;
+	onVisibility(fig, () => {
+		if (started) return;
+		started = true;
+		if (REDUCE) {
+			go(steps.length - 1);
+			playBtn.textContent = 'Replay';
+		} else setTimeout(play, 500);
+	});
+}
+
+// ---------------------------------------------------------------------------
+// 3. Hamming (7,4): flip any bit, then decode
+// ---------------------------------------------------------------------------
+function hamming(fig: HTMLElement) {
+	const W = 900, H = 440;
+	const { controls, svg, status } = shell(fig, 'Hamming (7,4): be the noise', W, H, 'Interactive Hamming code: click bits to flip them and watch the decoder correct one error');
+	const SENT = [0, 1, 1, 0, 0, 1, 1]; // positions 1..7 = p1 p2 d1 p3 d2 d3 d4, data 1011
+	const ROLE = ['p₁', 'p₂', 'd₁', 'p₃', 'd₂', 'd₃', 'd₄'];
+	const CIRCLES = [
+		{ name: 'A', parity: 'p₁', pos: [1, 3, 5, 7], c: C.blue },
+		{ name: 'B', parity: 'p₂', pos: [2, 3, 6, 7], c: C.green },
+		{ name: 'C', parity: 'p₃', pos: [4, 5, 6, 7], c: C.amber },
+	];
+	let r = SENT.slice();
+	let busy = false;
+
+	// Venn
+	const ax = 260, ay = 150, R = 125;
+	const centers = [[ax, ay], [ax - 77, ay + 133], [ax + 77, ay + 133]];
+	const circleEls = CIRCLES.map((c, i) => {
+		const e = el('circle', { cx: centers[i][0], cy: centers[i][1], r: R, fill: c.c, 'fill-opacity': 0.07, stroke: c.c, 'stroke-width': 2.5 }, svg);
+		return e;
+	});
+	const labelPos = [[ax + 105, ay - 95], [ax - 77 - 125, ay + 133 + 95], [ax + 77 + 125, ay + 133 + 95]];
+	CIRCLES.forEach((c, i) => el('text', { x: labelPos[i][0], y: labelPos[i][1], 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: c.c }, svg, c.name));
+	// node offsets: p1, p2, d1, p3, d2, d3, d4
+	const off = [[0, -67], [-125, 183], [-67, 54], [125, 183], [67, 54], [0, 179], [0, 93]];
+	const nodeEls = off.map(([dx, dy], i) => {
+		const g = el('g', { transform: `translate(${ax + dx},${ay + dy})`, style: 'cursor:pointer', tabindex: 0, role: 'button', 'aria-label': `bit ${i + 1}` }, svg);
+		const ring = el('circle', { r: 21, fill: '#fff', stroke: '#666', 'stroke-width': 2 }, g);
+		const t = el('text', { y: 7, 'text-anchor': 'middle', 'font-size': 19, 'font-weight': 700, fill: C.ink }, g, '');
+		el('text', { y: 38, 'text-anchor': 'middle', 'font-size': 12, fill: C.muted }, g, ROLE[i]);
+		g.addEventListener('click', () => flip(i));
+		g.addEventListener('keydown', (e) => (e as KeyboardEvent).key === 'Enter' && flip(i));
+		return { g, ring, t };
+	});
+
+	// right panel: received word
+	const PX = 520;
+	el('text', { x: PX, y: 34, 'font-size': 14, 'font-weight': 700, fill: C.ink }, svg, 'Received word (click a bit to flip it)');
+	const cells = r.map((_, i) => {
+		const x = PX + i * 52;
+		el('text', { x: x + 21, y: 58, 'text-anchor': 'middle', 'font-size': 12, fill: C.muted }, svg, String(i + 1));
+		const g = el('g', { style: 'cursor:pointer' }, svg);
+		const rect = el('rect', { x, y: 64, width: 42, height: 40, rx: 8, fill: '#f3f5f9', stroke: '#c9ced9', 'stroke-width': 1.5 }, g);
+		const t = el('text', { x: x + 21, y: 91, 'text-anchor': 'middle', 'font-size': 19, 'font-weight': 700, fill: C.ink, 'font-family': 'DM Mono, monospace' }, g, '');
+		el('text', { x: x + 21, y: 122, 'text-anchor': 'middle', 'font-size': 12, fill: C.muted }, svg, ROLE[i]);
+		g.addEventListener('click', () => flip(i));
+		return { rect, t };
+	});
+	const checkEls = CIRCLES.map((_, i) => el('text', { x: PX, y: 172 + i * 34, 'font-size': 15, fill: C.ink }, svg, ''));
+	const syn = el('text', { x: PX, y: 292, 'font-size': 18, 'font-weight': 700, fill: C.ink }, svg, '');
+	const res = el('text', { x: PX, y: 330, 'font-size': 15, fill: C.ink }, svg, '');
+	const res2 = el('text', { x: PX, y: 354, 'font-size': 15, fill: C.ink }, svg, '');
+	const dataLine = el('text', { x: PX, y: 400, 'font-size': 14, fill: C.muted }, svg, 'Sent: data 1011 → codeword 0110011');
+
+	const parity = (ci: number) => CIRCLES[ci].pos.reduce((s, p) => s + r[p - 1], 0) % 2;
+	const syndrome = () => parity(2) * 4 + parity(1) * 2 + parity(0);
+
+	function render(highlight = -1) {
+		r.forEach((b, i) => {
+			const wrong = b !== SENT[i];
+			const n = nodeEls[i], c = cells[i];
+			n.t.textContent = String(b);
+			c.t.textContent = String(b);
+			const hl = i === highlight;
+			set(n.ring, { fill: hl ? C.purple : wrong ? C.red : '#fff', stroke: hl ? C.purple : wrong ? C.red : '#666' });
+			set(n.t, { fill: hl || wrong ? '#fff' : C.ink });
+			set(c.rect, { fill: hl ? C.purple : wrong ? C.red : '#f3f5f9', stroke: hl ? C.purple : wrong ? C.red : '#c9ced9' });
+			set(c.t, { fill: hl || wrong ? '#fff' : C.ink });
+		});
+		CIRCLES.forEach((c, i) => {
+			const bad = parity(i) === 1;
+			set(circleEls[i], { 'fill-opacity': bad ? 0.24 : 0.07, 'stroke-width': bad ? 5 : 2.5 });
+			const sum = c.pos.map((p) => r[p - 1]).join('+');
+			checkEls[i].textContent = `${c.name} (${c.parity}): bits ${c.pos.join(',')} → ${sum} = ${bad ? 'odd ✗' : 'even ✓'}`;
+			checkEls[i].setAttribute('fill', bad ? C.red : C.green);
+		});
+		const s = syndrome();
+		const bits = `${parity(2)}${parity(1)}${parity(0)}`;
+		syn.textContent = s ? `syndrome (C B A) = ${bits} → position ${s}` : `syndrome (C B A) = 000 → no error seen`;
+		syn.setAttribute('fill', s ? C.red : C.green);
+		const nerr = r.reduce((n, b, i) => n + (b !== SENT[i] ? 1 : 0), 0);
+		correct.disabled = s === 0 || busy;
+		if (!busy) {
+			res.textContent = nerr === 0 ? 'The word matches what was sent.' : s ? 'Press "Correct" to let the decoder fix it.' : `${nerr} errors, but every circle still checks out:`;
+			res2.textContent = nerr > 0 && s === 0 ? 'the errors formed another valid codeword, so they go unnoticed.' : '';
+			res.setAttribute('fill', nerr > 0 && s === 0 ? C.red : C.ink);
+		}
+		status.textContent =
+			nerr === 0
+				? 'Every circle holds an even number of 1s. Click any bit (in the circles or the word) to flip it, as noise would.'
+				: nerr === 1
+					? `One bit flipped. Exactly the circles containing it fail, and that pattern (the syndrome) is the binary number of its position: ${s}.`
+					: `${nerr} bits flipped. Hamming (7,4) has minimum distance 3, so it guarantees to correct only one error; with two, the syndrome points to the wrong bit.`;
+	}
+	function flip(i: number) {
+		if (busy) return;
+		r[i] ^= 1;
+		render();
+	}
+	async function decode() {
+		const s = syndrome();
+		if (!s || busy) return;
+		busy = true;
+		const i = s - 1;
+		res.textContent = `Decoder flips bit ${s} (${ROLE[i]})…`;
+		res2.textContent = '';
+		for (let k = 0; k < 3; k++) {
+			render(i);
+			await sleep(220);
+			render();
+			await sleep(160);
+		}
+		r[i] ^= 1;
+		busy = false;
+		const ok = r.every((b, j) => b === SENT[j]);
+		render(ok ? -1 : i);
+		const data = [r[2], r[4], r[5], r[6]].join('');
+		res.textContent = ok ? `Corrected. Decoded data = ${data}, as sent.` : `Decoded data = ${data}, but 1011 was sent.`;
+		res2.textContent = ok ? '' : 'The decoder flipped an innocent bit.';
+		res.setAttribute('fill', ok ? C.green : C.red);
+		status.textContent = ok
+			? 'All three circles are even again: one error, located and fixed with only 3 parity bits for 4 data bits.'
+			: `Two errors produced syndrome ${s}, which points at bit ${s}, a bit that was never wrong. Flipping it makes three errors that happen to form a valid codeword, so the circles pass but the data is wrong. Stronger codes (larger minimum distance) are needed for more errors.`;
+	}
+	const random = button(controls, 'Random error', () => {
+		if (busy) return;
+		r = SENT.slice();
+		r[Math.floor(Math.random() * 7)] ^= 1;
+		render();
+	});
+	const correct = button(controls, 'Correct', decode);
+	button(controls, 'Reset', () => {
+		if (busy) return;
+		r = SENT.slice();
+		render();
+	});
+	void random;
+	void dataLine;
+	render();
+	let started = false;
+	onVisibility(fig, async () => {
+		if (started) return;
+		started = true;
+		await sleep(700);
+		if (r.every((b, j) => b === SENT[j])) {
+			r[5] ^= 1; // flip d3, as in the static figure
+			render();
+			await sleep(1600);
+			await decode();
+		}
+	});
+}
+
+// ---------------------------------------------------------------------------
+// 4. Water-filling over three eigen-channels
+// ---------------------------------------------------------------------------
+function waterfill(fig: HTMLElement) {
+	const W = 900, H = 380;
+	const { controls, svg, status } = shell(fig, 'Water-filling: pour in the power', W, H, 'Animated water-filling power allocation over three channels');
+	const floors = [0.5, 1, 4]; // N/λ
+	const lam = floors.map((f) => 1 / f);
+	const BASE = 330, SC = 42, VW = 140, GAP = 40, X0 = 55, TOP = 6.2;
+	let P = 0, shown = 0;
+
+	el('line', { x1: X0 - 20, y1: BASE, x2: X0 + 3 * VW + 2 * GAP + 20, y2: BASE, stroke: '#444', 'stroke-width': 2.5 }, svg);
+	const parts = floors.map((f, i) => {
+		const x = X0 + i * (VW + GAP);
+		el('path', { d: `M${x},${BASE - TOP * SC} L${x},${BASE} L${x + VW},${BASE} L${x + VW},${BASE - TOP * SC}`, fill: 'none', stroke: '#9aa0ad', 'stroke-width': 2 }, svg);
+		const water = el('rect', { x: x + 1.5, width: VW - 3, y: BASE, height: 0, fill: C.blue, 'fill-opacity': 0.35 }, svg);
+		const surface = el('line', { x1: x + 1.5, x2: x + VW - 1.5, y1: BASE, y2: BASE, stroke: C.blue, 'stroke-width': 2.5, opacity: 0 }, svg);
+		el('rect', { x: x + 1.5, width: VW - 3, y: BASE - f * SC, height: f * SC, fill: '#d6d9df' }, svg);
+		el('text', { x: x + VW / 2, y: BASE - (f * SC) / 2 + 5, 'text-anchor': 'middle', 'font-size': 14, fill: '#333' }, svg, `N/λ = ${f}`);
+		el('text', { x: x + VW / 2, y: BASE + 26, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: C.ink }, svg, `channel ${i + 1}: λ = ${lam[i]}`);
+		const pl = el('text', { x: x + VW / 2, y: 0, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: C.blue }, svg, '');
+		return { water, surface, pl, f };
+	});
+	const level = el('line', { x1: X0 - 20, x2: X0 + 3 * VW + 2 * GAP + 20, stroke: C.blue, 'stroke-width': 2, 'stroke-dasharray': '8 6' }, svg);
+	const levelText = el('text', { x: X0 + 3 * VW + 2 * GAP + 26, 'font-size': 14, 'font-weight': 700, fill: C.blue }, svg, '');
+	const PX = 700;
+	el('rect', { x: PX - 14, y: 40, width: 214, height: 230, rx: 12, fill: '#fafbfd', stroke: '#d5d9e3' }, svg);
+	const tP = el('text', { x: PX, y: 72, 'font-size': 15, 'font-weight': 700, fill: C.ink }, svg, '');
+	el('text', { x: PX, y: 110, 'font-size': 14, 'font-weight': 700, fill: C.blue }, svg, 'water-filling');
+	const tW = el('text', { x: PX, y: 134, 'font-size': 20, 'font-weight': 700, fill: C.blue }, svg, '');
+	el('text', { x: PX, y: 172, 'font-size': 14, 'font-weight': 700, fill: C.amber }, svg, 'equal power');
+	const tE = el('text', { x: PX, y: 196, 'font-size': 20, 'font-weight': 700, fill: C.amber }, svg, '');
+	const tG = el('text', { x: PX, y: 240, 'font-size': 14, fill: C.ink }, svg, '');
+
+	function alloc(total: number) {
+		const sorted = floors.map((f, i) => ({ f, i })).sort((a, b) => a.f - b.f);
+		let mu = sorted[0].f;
+		for (let k = 1; k <= sorted.length; k++) {
+			const m = (total + sorted.slice(0, k).reduce((s, x) => s + x.f, 0)) / k;
+			if (k === sorted.length || m <= sorted[k].f) {
+				mu = m;
+				break;
+			}
+		}
+		return { mu, p: floors.map((f) => Math.max(0, mu - f)) };
+	}
+	function draw(total: number) {
+		const { mu, p } = alloc(total);
+		const y = BASE - Math.min(mu, TOP) * SC;
+		parts.forEach((pt, i) => {
+			const filled = p[i] > 1e-9;
+			set(pt.water, { y: filled ? y : BASE, height: filled ? (mu - pt.f) * SC : 0 });
+			set(pt.surface, { y1: y, y2: y, opacity: filled ? 1 : 0 });
+			pt.pl.textContent = filled ? `P = ${p[i].toFixed(2)}` : total > 0 ? 'P = 0' : '';
+			set(pt.pl, { y: Math.min(y, BASE - pt.f * SC) - 10, fill: filled ? C.blue : C.red });
+		});
+		set(level, { y1: y, y2: y, opacity: total > 0 ? 1 : 0 });
+		set(levelText, { y: y + 5, opacity: total > 0 ? 1 : 0 });
+		levelText.textContent = `μ = ${mu.toFixed(2)}`;
+		const cw = p.reduce((s, pi, i) => s + Math.log2(1 + pi * lam[i]), 0);
+		const ce = lam.reduce((s, l) => s + Math.log2(1 + (total / 3) * l), 0);
+		tP.textContent = `total power P = ${total.toFixed(1)}`;
+		tW.textContent = `${cw.toFixed(2)} bit/s/Hz`;
+		tE.textContent = `${ce.toFixed(2)} bit/s/Hz`;
+		tG.textContent = ce > 0 ? `gain: +${((100 * (cw - ce)) / ce).toFixed(0)}%` : '';
+		const active = p.filter((x) => x > 1e-9).length;
+		status.textContent =
+			total === 0
+				? 'Each floor is noise ÷ channel gain: the weak channel 3 has a high floor. Pour in power and watch where it goes.'
+				: active < 3
+					? `With P = ${total.toFixed(1)}, the water level μ = ${mu.toFixed(2)} is below channel 3's floor, so it gets no power at all. Water-filling beats equal power by ${((100 * (cw - ce)) / ce).toFixed(0)}%.`
+					: `Above P = 6.5 the water reaches channel 3 too. At high power every channel is used and the gain over equal power shrinks to ${((100 * (cw - ce)) / ce).toFixed(0)}%: water-filling matters most when power is scarce.`;
+	}
+	async function animateTo(target: number) {
+		const from = shown;
+		await tween(Math.abs(target - from) * 500 + 300, (t) => {
+			shown = from + (target - from) * t;
+			draw(shown);
+		});
+		shown = target;
+		draw(target);
+	}
+	let anim: Promise<void> = Promise.resolve();
+	const sl = slider(controls, '', 0, 10, 0.1, 0, (v) => {
+		P = v;
+		sl.setText(`P = ${v.toFixed(1)}`);
+		shown = v;
+		draw(v);
+	});
+	sl.setText('P = 0.0');
+	button(controls, 'Pour', () => {
+		anim = anim.then(async () => {
+			shown = 0;
+			draw(0);
+			await sleep(200);
+			await animateTo(P > 0 ? P : 3);
+			P = shown;
+			sl.input.value = String(P);
+			sl.setText(`P = ${P.toFixed(1)}`);
+		});
+	});
+	draw(0);
+	let started = false;
+	onVisibility(fig, () => {
+		if (started) return;
+		started = true;
+		anim = anim.then(async () => {
+			await sleep(400);
+			await animateTo(3);
+			P = 3;
+			sl.input.value = '3';
+			sl.setText('P = 3.0');
+		});
+	});
+}
+
+// ---------------------------------------------------------------------------
+const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill };
+
+document.querySelectorAll<HTMLElement>('[data-explainer]').forEach((fig) => {
+	const make = REGISTRY[fig.dataset.explainer ?? ''];
+	if (!make) return;
+	// Hide the static fallback image in the paragraph just before, if that paragraph is only an image.
+	const prev = fig.previousElementSibling;
+	if (prev && prev.tagName === 'P' && prev.children.length === 1 && prev.querySelector('img') && !prev.textContent?.trim()) {
+		prev.classList.add('explainer-fallback');
+	}
+	make(fig);
+});

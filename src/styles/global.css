@@ -563,3 +563,106 @@ hr {
 		transform: none;
 	}
 }
+
+/* ===== Interactive explainers (src/scripts/explainers.ts) ===== */
+.explainer {
+	margin: 2rem 0;
+	border: 1px solid #e1e5ee;
+	border-radius: 14px;
+	background: #fff;
+	box-shadow: 0 1px 3px rgba(15, 18, 25, 0.05);
+	overflow: hidden;
+}
+.explainer-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem 1rem;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.8rem 1.1rem;
+	border-bottom: 1px solid #eef0f5;
+	background: #fafbfd;
+}
+.explainer-title {
+	font-weight: 700;
+	font-size: 0.98rem;
+	color: #111;
+}
+.explainer-tag {
+	margin-right: 0.6rem;
+	font-family: var(--font-mono);
+	font-size: 0.68rem;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--accent);
+}
+.explainer-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+	align-items: center;
+}
+.explainer button {
+	padding: 0.35rem 0.75rem;
+	border: 1px solid #d3d8e2;
+	border-radius: 8px;
+	background: #fff;
+	color: #222;
+	font: inherit;
+	font-size: 0.8rem;
+	font-weight: 600;
+	line-height: 1.3;
+	cursor: pointer;
+	transition: border-color 0.15s ease, background 0.15s ease;
+}
+.explainer button:hover:not(:disabled) {
+	border-color: #8a90a0;
+}
+.explainer button.on {
+	background: #111;
+	border-color: #111;
+	color: #fff;
+}
+.explainer button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.explainer label {
+	display: flex;
+	gap: 0.45rem;
+	align-items: center;
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: #333;
+	font-variant-numeric: tabular-nums;
+}
+.explainer label span {
+	min-width: 4.2em;
+}
+.explainer input[type='range'] {
+	width: 130px;
+	accent-color: var(--accent);
+}
+.explainer svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	font-family: var(--font-sans);
+	user-select: none;
+}
+.explainer svg [role='button']:focus-visible circle {
+	stroke: var(--accent);
+	stroke-width: 4;
+}
+.explainer-status {
+	min-height: 3.4em;
+	margin: 0;
+	padding: 0.8rem 1.1rem 1rem;
+	border-top: 1px solid #eef0f5;
+	font-size: 0.93rem;
+	line-height: 1.55;
+	color: #333;
+}
+.explainer-fallback {
+	display: none;
+}
