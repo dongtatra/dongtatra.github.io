@@ -28,6 +28,8 @@ Almost everything in a modern radio, a ZIP file or a language model's training l
 | [MIMO Channel Capacity](#mimo-channel-capacity) | What do extra antennas buy? |
 | [Rate–Distortion Theory](#rate-distortion-theory) | How few bits are needed if some error is acceptable? |
 
+---
+
 The maths needs nothing beyond logarithms and probabilities. If you want the radio side first, see [Wi-Fi Overview](/blog/wifi-overview/) and [MIMO](/blog/mimo/).
 
 ---
@@ -115,6 +117,8 @@ Take 100 flips of the 90%-heads coin. There are $2^{100}$ possible sequences, bu
 | Using the previous few letters as context | about 2 to 3 bits |
 | Shannon's human-prediction experiments (long context) | about 0.6 to 1.3 bits |
 
+---
+
 Each row uses more knowledge of the language, and the uncertainty about the next letter falls. That gap between 4.7 bits and about 1 bit is the **redundancy** of English, and it is exactly what a compressor or a language model exploits.
 
 A few lines of Python estimate the byte-level entropy of a file, counting each byte on its own (no context):
@@ -195,6 +199,8 @@ where the upper bound is achieved by Huffman coding. Coding blocks of $n$ symbol
 | Asymmetric numeral systems (ANS) | Arithmetic-coding efficiency at Huffman speed | zstd, LZFSE, JPEG XL |
 | Lempel–Ziv (LZ77, LZ78, LZW) | Learns repeated strings on the fly, with no prior model; approaches the entropy rate for long inputs | gzip, zstd, GIF |
 
+---
+
 Two consequences matter in practice:
 
 * **No compressor shrinks everything.** There are $2^n$ files of $n$ bits but fewer than $2^n$ shorter ones, so any compressor that shrinks some inputs must grow others. Compression works only because real data is not random.
@@ -237,6 +243,8 @@ It rains on 30% of days. On rainy days a colleague carries an umbrella 80% of th
 | Rain | 0.24 | 0.06 | 0.30 |
 | Dry | 0.07 | 0.63 | 0.70 |
 | Total | 0.31 | 0.69 | 1 |
+
+---
 
 * **Before looking:** $H(W) = H_2(0.3) = 0.881$ bits.
 * **After seeing an umbrella:** $P(\text{rain} \mid \text{umbrella}) = 0.24 / 0.31 = 0.77$, so the remaining uncertainty is $H_2(0.77) = 0.771$ bits.
@@ -325,6 +333,8 @@ $H(Y \mid X) = H_2(p)$ whatever is sent, because the noise flips each bit with p
 | Binary symmetric | $1 - H_2(p)$ | 0.53 bit per use |
 | BSC with $p = 0.5$ | 0 | output independent of input |
 
+---
+
 An error you know about (an erasure) is much cheaper than one you do not. For channels without a neat closed form, the **Blahut–Arimoto algorithm** computes capacity numerically by alternately optimising the input distribution and the posterior.
 
 ---
@@ -411,6 +421,8 @@ In the example, data `1011` becomes codeword `0110011`; noise flips position 6 t
 | Repetition ×3 (4 bits) | 0.33 | 1 error per bit | about 0.12% |
 | Hamming (7,4) | 0.57 | 1 error per block | about 0.20% |
 
+---
+
 Hamming gets almost the reliability of triple repetition at 70% more throughput. The same syndrome idea is how ECC memory corrects single-bit errors (usually with an extended Hamming code over 64 data bits).
 
 ---
@@ -426,6 +438,8 @@ Hamming gets almost the reliability of triple repetition at 70% more throughput.
 | Turbo codes (1993) | Two simple encoders plus an interleaver, decoded iteratively | 3G and 4G LTE data |
 | LDPC (Gallager 1962, rediscovered 1990s) | Sparse parity-check matrix, decoded by passing beliefs along a graph | Wi-Fi 4 onwards, 5G NR data, DVB-S2, 10GBASE-T |
 | Polar codes (2009) | Split a channel into very good and very bad sub-channels; send data only on the good ones | 5G NR control channels |
+
+---
 
 Turbo and LDPC codes were the breakthrough: with long blocks and soft-decision iterative decoding, they operate within a fraction of a dB of the Shannon limit. The improvement is measured as **coding gain**, the reduction in $E_b/N_0$ needed for a target error rate. Uncoded BPSK needs about 9.6 dB for a bit error rate of $10^{-5}$; QPSK with a long rate-1/2 LDPC code (the same 1 bit/s/Hz) needs about 1.5 dB, a gain of about 8 dB, or more than six times less transmit power. In Wi-Fi, LDPC is optional in 802.11n and 802.11ac but required in Wi-Fi 6 and Wi-Fi 7 for wide channels and the highest MCS, which is part of why 1024-QAM and 4096-QAM are usable at all.
 
@@ -517,6 +531,8 @@ $$
 | 2 bit/s/Hz | 1.76 dB |
 | 4 bit/s/Hz | 5.74 dB |
 | 6 bit/s/Hz | 10.2 dB |
+
+---
 
 Two regimes appear:
 
@@ -652,6 +668,8 @@ The minimum is over all ways of producing the reconstruction $\hat{X}$ from $X$ 
 |---|---|---|
 | Binary, $P(1) = p$ | Fraction of bits wrong (Hamming) | $H_2(p) - H_2(D)$ for $D \le \min(p, 1 - p)$ |
 | Gaussian, variance $\sigma^2$ | Mean squared error | $\tfrac{1}{2} \log_2 (\sigma^2 / D)$ for $D \le \sigma^2$ |
+
+---
 
 * **Binary example:** for a fair binary source, accepting 10% bit errors needs only $1 - H_2(0.1) = 0.53$ bits per source bit, almost half.
 * **Gaussian example:** a sensor reading reconstructed to 30 dB signal-to-distortion ratio needs $D = \sigma^2 / 1000$, so $R = \tfrac{1}{2} \log_2 1000 = 4.98$ bits per sample.
