@@ -780,7 +780,198 @@ function twt(fig: HTMLElement) {
 }
 
 // ---------------------------------------------------------------------------
-const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill, twt };
+// 6. Beamforming: the interference field of a small array, with a client that can walk away from its beam
+// ---------------------------------------------------------------------------
+function beam(fig: HTMLElement) {
+	const W = 900, H = 400, STEP = 3, LAMBDA = 40, MM_PER_PX = 54.5 / LAMBDA; // 5.5 GHz
+	const { controls, svg, status } = shell(fig, 'Beam, null and a moving client', W, H, 'Field strength around an antenna array with two movable clients');
+	// The field is drawn on a canvas under the SVG.
+	const stage = document.createElement('div');
+	stage.style.position = 'relative';
+	const cv = document.createElement('canvas');
+	const cols = Math.ceil(W / STEP), rows = Math.ceil(H / STEP);
+	cv.width = cols;
+	cv.height = rows;
+	Object.assign(cv.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
+	svg.before(stage);
+	stage.append(cv, svg);
+	svg.style.position = 'relative';
+	const ctx = cv.getContext('2d')!;
+
+	type Vec = Float64Array; // interleaved re, im per antenna
+	type Pt = { x: number; y: number };
+	let n = 4, mode: 'fixed' | 'beam' | 'null' = 'beam';
+	const A: Pt = { x: 640, y: 130 }, B: Pt = { x: 640, y: 290 };
+	let sounded = { A: { ...A }, B: { ...B } };
+	let w: Vec = new Float64Array(16);
+	let grid = new Float32Array(0);
+
+	// Direct path plus one reflection from the wall above and one from the wall below.
+	function chan(x: number, y: number, out: Vec | Float32Array, o = 0) {
+		for (let i = 0; i < n; i++) {
+			const ay = 200 + ((i - (n - 1) / 2) * LAMBDA) / 2;
+			let re = 0, im = 0;
+			for (const [sy, g] of [[ay, 1], [-ay - 40, 0.45], [880 - ay, 0.45]]) {
+				const d = Math.max(6, Math.hypot(x - 40, y - sy)), a = g / Math.sqrt(d), ph = (-2 * Math.PI * d) / LAMBDA;
+				re += a * Math.cos(ph);
+				im += a * Math.sin(ph);
+			}
+			out[o + 2 * i] = re;
+			out[o + 2 * i + 1] = im;
+		}
+	}
+	// Received power relative to the average of the single antennas, in dB.
+	function rel(h: Vec | Float32Array, o = 0) {
+		let re = 0, im = 0, p = 0;
+		for (let i = 0; i < n; i++) {
+			const a = h[o + 2 * i], b = h[o + 2 * i + 1];
+			re += a * w[2 * i] - b * w[2 * i + 1];
+			im += a * w[2 * i + 1] + b * w[2 * i];
+			p += a * a + b * b;
+		}
+		return 10 * Math.log10(Math.max(1e-9, (re * re + im * im) / (p / n)));
+	}
+	const at = (p: Pt) => {
+		const h = new Float64Array(16);
+		chan(p.x, p.y, h);
+		return h;
+	};
+	function weights() {
+		w = new Float64Array(16);
+		if (mode === 'fixed') {
+			[0, 2.1, 4.4, 1.2, 5.3, 3.1, 0.7, 2.6].slice(0, n).forEach((f, i) => {
+				w[2 * i] = Math.cos(f) / Math.sqrt(n);
+				w[2 * i + 1] = Math.sin(f) / Math.sqrt(n);
+			});
+			return;
+		}
+		const a = at(sounded.A), b = at(sounded.B);
+		let re = 0, im = 0, bb = 0;
+		if (mode === 'null')
+			for (let i = 0; i < 2 * n; i += 2) {
+				// projection of conj(a) on conj(b)
+				re += b[i] * a[i] + b[i + 1] * a[i + 1];
+				im += b[i + 1] * a[i] - b[i] * a[i + 1];
+				bb += b[i] ** 2 + b[i + 1] ** 2;
+			}
+		if (bb) {
+			re /= bb;
+			im /= bb;
+		}
+		let norm = 0;
+		for (let i = 0; i < 2 * n; i += 2) {
+			w[i] = a[i] - (re * b[i] + im * b[i + 1]);
+			w[i + 1] = -a[i + 1] - (im * b[i] - re * b[i + 1]);
+			norm += w[i] ** 2 + w[i + 1] ** 2;
+		}
+		norm = Math.sqrt(norm) || 1;
+		for (let i = 0; i < 2 * n; i++) w[i] /= norm;
+	}
+	function rebuild() {
+		grid = new Float32Array(cols * rows * 2 * n);
+		for (let r = 0, o = 0; r < rows; r++) for (let c = 0; c < cols; c++, o += 2 * n) chan((c + 0.5) * STEP, (r + 0.5) * STEP, grid, o);
+	}
+	const STOPS = [[255, 255, 255], [198, 219, 239], [82, 140, 200], [16, 52, 110]];
+	function paint() {
+		const img = ctx.createImageData(cols, rows);
+		for (let k = 0; k < cols * rows; k++) {
+			const t = 3 * Math.min(0.9999, Math.max(0, (rel(grid, k * 2 * n) + 10) / 18)), i = Math.floor(t), f = t - i;
+			for (let q = 0; q < 3; q++) img.data[4 * k + q] = STOPS[i][q] + (STOPS[i + 1][q] - STOPS[i][q]) * f;
+			img.data[4 * k + 3] = 255;
+		}
+		ctx.putImageData(img, 0, 0);
+	}
+
+	const ants = el('g', {}, svg);
+	const fmt = (v: number) => (v < -30 ? 'below −30 dB' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)} dB`);
+	function marker(p: Pt, name: string) {
+		const g = el('g', { role: 'button', tabindex: 0, 'aria-label': `Client ${name}. Use the arrow keys to move it.` }, svg);
+		g.style.cursor = 'grab';
+		g.style.touchAction = 'none';
+		el('circle', { r: 50, fill: 'transparent' }, g);
+		el('circle', { r: 13, fill: '#fff', stroke: C.accent, 'stroke-width': 3 }, g);
+		el('text', { y: 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: C.ink }, g, name);
+		const tag = el('text', { x: 22, y: 5, 'font-size': 16, 'font-weight': 700, fill: C.ink, stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke' }, g);
+		const move = (x: number, y: number) => {
+			p.x = Math.min(W - 150, Math.max(150, x));
+			p.y = Math.min(H - 20, Math.max(20, y));
+			readout();
+		};
+		g.addEventListener('pointerdown', (e) => {
+			g.setPointerCapture(e.pointerId);
+			e.preventDefault();
+			g.focus();
+		});
+		g.addEventListener('pointermove', (e) => {
+			if (!g.hasPointerCapture(e.pointerId)) return;
+			const b = svg.getBoundingClientRect();
+			move(((e.clientX - b.left) * W) / b.width, ((e.clientY - b.top) * H) / b.height);
+		});
+		g.addEventListener('keydown', (e) => {
+			const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.key];
+			if (!d) return;
+			e.preventDefault();
+			move(p.x + d[0] * 2, p.y + d[1] * 2);
+		});
+		return { g, tag };
+	}
+	const ma = marker(A, 'A'), mb = marker(B, 'B');
+	const mm = (p: Pt, q: Pt) => Math.hypot(p.x - q.x, p.y - q.y) * MM_PER_PX;
+
+	function readout() {
+		const a = rel(at(A)), b = rel(at(B)), max = 10 * Math.log10(n);
+		set(ma.g, { transform: `translate(${A.x} ${A.y})` });
+		set(mb.g, { transform: `translate(${B.x} ${B.y})` });
+		ma.tag.textContent = fmt(a);
+		mb.tag.textContent = fmt(b);
+		const da = mm(A, sounded.A), db = mm(B, sounded.B);
+		if (mode === 'fixed') status.textContent = `The antennas transmit with fixed phases that know nothing about the clients. A gets ${fmt(a)} and B gets ${fmt(b)} relative to one antenna at the same total power. Drag a client: a move of a few centimetres can turn a good spot into a bad one.`;
+		else if (mode === 'beam')
+			status.textContent = da < 1
+				? `Every path adds up in phase at A: ${fmt(a)}, the full ${max.toFixed(1)} dB that ${n} antennas can give. Now drag A without sounding again.`
+				: `A has moved ${da.toFixed(0)} mm since the last sounding. Its gain is ${fmt(a)} instead of +${max.toFixed(1)} dB, because the weights still fit the old position. Press Sound to measure again.`;
+		else
+			status.textContent = da < 1 && db < 1
+				? `A keeps ${fmt(a)} while B receives ${fmt(b)} of A's signal. This null is what lets MU-MIMO send to both at once. Now move B slightly.`
+				: `A moved ${da.toFixed(0)} mm and B moved ${db.toFixed(0)} mm. A now gets ${fmt(a)}, and B hears A's signal at ${fmt(b)}. Nulls are much narrower than beams, so they fail first.`;
+	}
+	function refresh() {
+		for (const [b, m] of [[bf, 'fixed'], [bb, 'beam'], [bn, 'null']] as [HTMLButtonElement, string][]) {
+			b.classList.toggle('on', m === mode);
+			b.setAttribute('aria-pressed', String(m === mode));
+		}
+		weights();
+		paint();
+		readout();
+	}
+	function sound() {
+		sounded = { A: { ...A }, B: { ...B } };
+		refresh();
+	}
+	const pick = (m: typeof mode) => () => {
+		mode = m;
+		sound();
+	};
+	const bf = button(controls, 'Fixed phases', pick('fixed'));
+	const bb = button(controls, 'Beam to A', pick('beam'));
+	const bn = button(controls, 'Beam to A, null at B', pick('null'));
+	const sl = slider(controls, '', 2, 8, 1, n, (v) => {
+		n = v;
+		setup();
+	});
+	button(controls, 'Sound', sound);
+	function setup() {
+		sl.setText(`${n} antennas`);
+		ants.replaceChildren();
+		for (let i = 0; i < n; i++) el('circle', { cx: 40, cy: 200 + ((i - (n - 1) / 2) * LAMBDA) / 2, r: 5, fill: C.ink }, ants);
+		rebuild();
+		sound();
+	}
+	setup();
+}
+
+// ---------------------------------------------------------------------------
+const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill, twt, beam };
 
 document.querySelectorAll<HTMLElement>('[data-explainer]').forEach((fig) => {
 	const make = REGISTRY[fig.dataset.explainer ?? ''];

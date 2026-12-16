@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Signal quality against distance moved since the last sounding: single-user gain falls slowly, multi-user SINR collapses within millimetres">
+  <rect x="0.5" y="0.5" width="859" height="399" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="30" y="28" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">What happens when the client moves after sounding (5.5 GHz)</text>
+  <line x1="80" y1="330" x2="640" y2="330" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="334" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">0 dB</text>
+  <line x1="80" y1="290" x2="640" y2="290" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="294" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">5 dB</text>
+  <line x1="80" y1="250" x2="640" y2="250" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="254" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">10 dB</text>
+  <line x1="80" y1="210" x2="640" y2="210" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="214" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">15 dB</text>
+  <line x1="80" y1="170" x2="640" y2="170" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="174" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">20 dB</text>
+  <line x1="80" y1="130" x2="640" y2="130" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="134" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">25 dB</text>
+  <line x1="80" y1="90" x2="640" y2="90" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="94" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">30 dB</text>
+  <line x1="80" y1="50" x2="640" y2="50" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="54" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">35 dB</text>
+  <text x="80" y="348" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">0 mm</text>
+  <text x="220" y="348" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">5 mm</text>
+  <text x="360" y="348" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">10 mm</text>
+  <text x="500" y="348" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">15 mm</text>
+  <text x="640" y="348" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">20 mm</text>
+  <polyline fill="none" stroke="#282828" stroke-width="2.8" points="80.0,79.9 94.0,97.8 108.0,123.3 122.0,144.6 136.0,162.4 164.0,187.7 192.0,207.9 220.0,223.3 248.0,237.8 276.0,249.1 304.0,260.2 332.0,270.3 360.0,278.6 416.0,295.4 472.0,308.6 528.0,320.1 584.0,327.4 640.0,330.0"/>
+  <polyline fill="none" stroke="#8a8a8a" stroke-width="2.8" points="80.0,281.8 94.0,281.8 108.0,281.9 122.0,282.2 136.0,282.6 164.0,283.4 192.0,284.5 220.0,285.8 248.0,288.1 276.0,290.3 304.0,293.1 332.0,296.0 360.0,299.0 416.0,305.8 472.0,313.4 528.0,320.7 584.0,326.7 640.0,330.0"/>
+  <text x="149.6" y="138" font-size="11.5" text-anchor="start" font-weight="700" fill="#282828">MU-MIMO: SINR at each of two clients</text>
+  <text x="88.4" y="270.8" font-size="11.5" text-anchor="start" font-weight="700" fill="#727272">Single-user: beamforming gain</text>
+  <rect x="662" y="66" width="178" height="150" rx="6" fill="#fafafa" stroke="#e7e7e7" stroke-width="1.2" />
+  <text x="678" y="90" font-size="11.5" text-anchor="start" font-weight="700" fill="#282828">Moved</text>
+  <text x="826" y="90" font-size="11.5" text-anchor="end" font-weight="700" fill="#282828">MU SINR</text>
+  <text x="678" y="113" font-size="11.5" text-anchor="start" font-weight="400" fill="#282828">0 mm</text>
+  <text x="826" y="113" font-size="11.5" text-anchor="end" font-weight="700" fill="#282828">31 dB</text>
+  <text x="678" y="136" font-size="11.5" text-anchor="start" font-weight="400" fill="#282828">1 mm</text>
+  <text x="826" y="136" font-size="11.5" text-anchor="end" font-weight="700" fill="#282828">26 dB</text>
+  <text x="678" y="159" font-size="11.5" text-anchor="start" font-weight="400" fill="#282828">5 mm</text>
+  <text x="826" y="159" font-size="11.5" text-anchor="end" font-weight="700" fill="#282828">13 dB</text>
+  <text x="678" y="182" font-size="11.5" text-anchor="start" font-weight="400" fill="#282828">10 mm</text>
+  <text x="826" y="182" font-size="11.5" text-anchor="end" font-weight="700" fill="#282828">6 dB</text>
+  <text x="678" y="205" font-size="11.5" text-anchor="start" font-weight="400" fill="#282828">20 mm</text>
+  <text x="826" y="205" font-size="11.5" text-anchor="end" font-weight="700" fill="#282828">0 dB</text>
+  <text x="360" y="368" font-size="11" text-anchor="middle" font-weight="400" fill="#727272">Distance moved since the last sounding</text>
+  <text x="430" y="388" font-size="10.5" text-anchor="middle" font-weight="400" fill="#9a9a9a">Simulation: 4-antenna AP, single-antenna clients, rich scattering (Jakes model), 30 dB SNR, zero-forcing for MU.</text>
+</svg>
