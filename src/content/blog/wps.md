@@ -300,7 +300,11 @@ wpa_cli wps_pbc                        # push button
 wpa_cli wps_pin any                    # prints a PIN to type into the AP
 ```
 
+---
+
 #### OpenWrt
+
+---
 
 WPS is not compiled into the `basic` builds of hostapd, so install a full `wpad` package and `hostapd-utils` first. [7]
 
