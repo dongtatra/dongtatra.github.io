@@ -688,7 +688,99 @@ function waterfill(fig: HTMLElement) {
 }
 
 // ---------------------------------------------------------------------------
-const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill };
+// 5. TWT planner: wake interval and wake duration to element fields and average current
+// ---------------------------------------------------------------------------
+function twt(fig: HTMLElement) {
+	const W = 900, H = 400;
+	const { controls, svg, status } = shell(fig, 'TWT planner', W, H, 'Average radio current against TWT wake interval, compared with DTIM power save');
+	const X0 = 80, X1 = 730, Y0 = 30, Y1 = 340, MAX_S = 3600;
+	// Fit to the nRF7002 datasheet at 2.4 GHz: 18.2 µA floor, 60 mA listening, 678 µC per 8.192 ms wake.
+	const FLOOR = 18.2, RX_MA = 60, FIXED_UC = 678 - RX_MA * 8.192;
+	const DTIM: [string, number][] = [['DTIM 1', 3470], ['DTIM 3', 1120], ['DTIM 10', 340]];
+	const span = Math.log10(MAX_S) + 1;
+	const x = (s: number) => X0 + ((X1 - X0) * (Math.log10(s) + 1)) / span;
+	const y = (uA: number) => Y1 - ((Y1 - Y0) * (Math.log10(Math.min(uA, 1e5)) - 1)) / 4;
+	const perWake = (units: number) => FIXED_UC + RX_MA * units * 0.256;
+	const current = (s: number, units: number) => FLOOR + perWake(units) / s;
+	const fmtI = (uA: number) => (uA >= 1000 ? `${(uA / 1000).toFixed(2)} mA` : `${uA.toFixed(1)} µA`);
+	const fmtT = (s: number) => (s < 1 ? `${Math.round(s * 1000)} ms` : s < 120 ? `${+s.toFixed(1)} s` : `${+(s / 60).toFixed(1)} min`);
+	// Smallest exponent that lets the mantissa fit in 16 bits.
+	function encode(us: number) {
+		let e = 0;
+		while (Math.floor(us / 2 ** e) > 65535) e++;
+		const m = Math.floor(us / 2 ** e);
+		return { m, e, us: m * 2 ** e };
+	}
+
+	for (const [uA, t] of [[10, '10 µA'], [100, '100 µA'], [1000, '1 mA'], [10000, '10 mA'], [100000, '100 mA']] as [number, string][]) {
+		el('line', { x1: X0, x2: X1, y1: y(uA), y2: y(uA), stroke: '#eef0f5' }, svg);
+		el('text', { x: X0 - 8, y: y(uA) + 4, 'text-anchor': 'end', 'font-size': 12, fill: C.muted }, svg, t);
+	}
+	for (const [s, t] of [[0.1, '0.1 s'], [1, '1 s'], [10, '10 s'], [60, '1 min'], [600, '10 min'], [3600, '1 h']] as [number, string][]) {
+		el('line', { x1: x(s), x2: x(s), y1: Y0, y2: Y1, stroke: '#eef0f5' }, svg);
+		el('text', { x: x(s), y: Y1 + 20, 'text-anchor': 'middle', 'font-size': 12, fill: C.muted }, svg, t);
+	}
+	el('text', { x: (X0 + X1) / 2, y: Y1 + 44, 'text-anchor': 'middle', 'font-size': 13, fill: C.muted }, svg, 'TWT wake interval (log scale)');
+	for (const [n, uA] of DTIM) {
+		el('line', { x1: X0, x2: X1, y1: y(uA), y2: y(uA), stroke: C.amber, 'stroke-width': 1.6, 'stroke-dasharray': '6 4' }, svg);
+		el('text', { x: X1 + 10, y: y(uA) + 4, 'font-size': 13, 'font-weight': 600, fill: C.amber }, svg, `${n}: ${(uA / 1000).toFixed(2)} mA`);
+	}
+	const curve = el('polyline', { fill: 'none', stroke: C.blue, 'stroke-width': 3 }, svg);
+	const guide = el('line', { y2: Y1, stroke: C.blue, 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }, svg);
+	const dot = el('circle', { r: 7, fill: C.blue, stroke: '#fff', 'stroke-width': 2 }, svg);
+	const tag = el('text', { 'font-size': 15, 'font-weight': 700, fill: C.ink, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, svg);
+
+	let interval = 10, units = 32;
+	function draw() {
+		const wake = units * 0.000256;
+		const pts: string[] = [];
+		for (let i = 0; i <= 120; i++) {
+			const s = 10 ** (-1 + (i / 120) * span);
+			pts.push(`${x(s).toFixed(1)},${y(current(s, units)).toFixed(1)}`);
+		}
+		set(curve, { points: pts.join(' ') });
+		const enc = encode(Math.round(interval * 1e6));
+		const uA = current(interval, units);
+		const px = x(interval), py = y(uA);
+		set(dot, { cx: px, cy: py });
+		set(guide, { x1: px, x2: px, y1: py });
+		set(tag, { x: px + (px > 560 ? -12 : 12), y: py - 12, 'text-anchor': px > 560 ? 'end' : 'start' });
+		tag.textContent = fmtI(uA);
+		si.setText(`Every ${fmtT(interval)}`);
+		sd.setText(`Awake ${(wake * 1000).toFixed(1)} ms`);
+		const beaten = DTIM.filter(([, d]) => uA < d).map(([n]) => n);
+		const verdict = beaten.length === 3 ? 'below DTIM 10 power save' : beaten.length ? `below ${beaten[beaten.length - 1]} but not DTIM ${beaten.length === 1 ? 3 : 10}` : 'worse than simply waking for every beacon';
+		status.textContent = `Mantissa ${enc.m}, exponent ${enc.e} (${(enc.us / 1000).toLocaleString('en-US')} ms), wake duration field ${units}. Duty cycle ${((100 * wake) / interval).toPrecision(2)}%. Estimated ${fmtI(uA)}, ${verdict}. A downlink packet waits up to ${fmtT(interval)}, ${fmtT(interval / 2)} on average.`;
+	}
+	const si = slider(controls, '', -1, Math.log10(MAX_S), 0.01, 1, (v) => {
+		interval = 10 ** v;
+		draw();
+	});
+	const sd = slider(controls, '', 1, 255, 1, units, (v) => {
+		units = v;
+		draw();
+	});
+	si.input.setAttribute('aria-label', 'Wake interval');
+	sd.input.setAttribute('aria-label', 'Wake duration');
+	// Keep the sliders still while the labels change length.
+	for (const s of [si, sd]) (s.input.previousElementSibling as HTMLElement).style.minWidth = '7em';
+	let run = 0;
+	function go(s: number) {
+		const id = ++run, from = Math.log10(interval), to = Math.log10(s);
+		tween(600, (t) => {
+			if (id !== run) return;
+			interval = t === 1 ? s : 10 ** (from + (to - from) * t);
+			si.input.value = String(Math.log10(interval));
+			draw();
+		});
+	}
+	si.input.addEventListener('input', () => run++);
+	for (const [t, s] of [['100 ms', 0.1], ['10 s', 10], ['1 min', 60]] as [string, number][]) button(controls, t, () => go(s));
+	draw();
+}
+
+// ---------------------------------------------------------------------------
+const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill, twt };
 
 document.querySelectorAll<HTMLElement>('[data-explainer]').forEach((fig) => {
 	const make = REGISTRY[fig.dataset.explainer ?? ''];

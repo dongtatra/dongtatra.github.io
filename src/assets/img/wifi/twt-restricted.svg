@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 370" width="860" height="370" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Restricted TWT: a non-member station must end its TXOP before the service period starts, so the AP gains the channel quickly">
+  <rect x="0.5" y="0.5" width="859" height="369" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <rect x="480" y="46" width="260" height="262" rx="4" fill="#f0f0f0" stroke="#282828" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="610" y="38" font-size="12.5" text-anchor="middle" font-weight="700" fill="#282828">Restricted service period</text>
+  <text x="24" y="82" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">AP</text>
+  <text x="24" y="97" font-size="10.3" text-anchor="start" font-weight="400" fill="#727272">owns the schedule</text>
+  <line x1="190" y1="100" x2="840" y2="100" stroke="#a1a1a1" stroke-width="1.3"/>
+  <text x="24" y="144" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">Wi-Fi 7 STA</text>
+  <text x="24" y="159" font-size="10.3" text-anchor="start" font-weight="400" fill="#727272">not a member</text>
+  <line x1="190" y1="162" x2="840" y2="162" stroke="#a1a1a1" stroke-width="1.3"/>
+  <text x="24" y="206" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">Member STA</text>
+  <text x="24" y="221" font-size="10.3" text-anchor="start" font-weight="400" fill="#727272">latency-sensitive TIDs</text>
+  <line x1="190" y1="224" x2="840" y2="224" stroke="#a1a1a1" stroke-width="1.3"/>
+  <text x="24" y="268" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">Legacy STA</text>
+  <text x="24" y="283" font-size="10.3" text-anchor="start" font-weight="400" fill="#727272">does not know R-TWT</text>
+  <line x1="190" y1="286" x2="840" y2="286" stroke="#a1a1a1" stroke-width="1.3"/>
+  <rect x="200" y="72" width="52" height="28" rx="4" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="226" y="90" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828">Beacon</text>
+  <rect x="492" y="72" width="56" height="28" rx="4" fill="#4d4d4d" stroke="#282828" stroke-width="1.2" />
+  <text x="520" y="90" font-size="10.5" text-anchor="middle" font-weight="600" fill="#ffffff">Trigger</text>
+  <rect x="654" y="72" width="34" height="28" rx="4" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="671" y="90" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828">BA</text>
+  <rect x="280" y="134" width="180" height="28" rx="4" fill="#c9c9c9" stroke="#606060" stroke-width="1.2" />
+  <text x="370" y="152" font-size="11" text-anchor="middle" font-weight="600" fill="#282828">TXOP, cut short</text>
+  <rect x="460" y="134" width="64" height="28" rx="4" fill="none" stroke="#a1a1a1" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <path d="M486 141 l14 14 m0 -14 l-14 14" stroke="#282828" stroke-width="2" fill="none"/>
+  <rect x="556" y="196" width="90" height="28" rx="4" fill="#e2e2e2" stroke="#282828" stroke-width="1.8" />
+  <text x="601" y="214" font-size="11" text-anchor="middle" font-weight="600" fill="#282828">UL data</text>
+  <rect x="756" y="134" width="78" height="28" rx="4" fill="#c9c9c9" stroke="#606060" stroke-width="1.2" />
+  <text x="795" y="152" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828">contends</text>
+  <rect x="480" y="258" width="70" height="28" rx="4" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="515" y="276" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828">Quiet 1 TU</text>
+  <rect x="300" y="258" width="120" height="28" rx="4" fill="#c9c9c9" stroke="#606060" stroke-width="1.2" />
+  <text x="360" y="276" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828">normal EDCA</text>
+  <rect x="566" y="258" width="84" height="28" rx="4" fill="#c9c9c9" stroke="#606060" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="608" y="276" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828">may contend</text>
+  <line x1="480" y1="328" x2="480" y2="312" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="480.0,312.0 476.7,319.3 483.3,319.3" fill="#4d4d4d"/>
+  <text x="480" y="342" font-size="11" text-anchor="middle" font-weight="600" fill="#282828">SP start: the channel should be idle here</text>
+  <text x="430" y="360" font-size="10.5" text-anchor="middle" font-weight="400" fill="#9a9a9a">The Quiet interval asks legacy stations to stay silent at the start, but not all of them obey it.</text>
+</svg>
