@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 380" width="860" height="380" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Throughput of two cells with spatial reuse relative to taking turns, for clients at 3, 6 and 10 metres: near clients gain, far clients lose">
+  <rect x="0.5" y="0.5" width="859" height="379" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="30" y="30" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">Total throughput of two cells: spatial reuse compared with taking turns</text>
+  <line x1="80" y1="300" x2="620" y2="300" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="304" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">0×</text>
+  <line x1="80" y1="238" x2="620" y2="238" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="242" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">0.5×</text>
+  <line x1="80" y1="176" x2="620" y2="176" stroke="#282828" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="72" y="180" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">1×</text>
+  <line x1="80" y1="114" x2="620" y2="114" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="118" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">1.5×</text>
+  <line x1="80" y1="52" x2="620" y2="52" stroke="#ececec" stroke-width="1"/>
+  <text x="72" y="56" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">2×</text>
+  <text x="80" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">20 m</text>
+  <text x="188" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">25 m</text>
+  <text x="296" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">30 m</text>
+  <text x="404" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">35 m</text>
+  <text x="512" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">40 m</text>
+  <text x="620" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">45 m</text>
+  <polyline fill="none" stroke="#282828" stroke-width="3" points="80.0,176.0 134.0,161.1 188.0,153.7 242.0,146.2 296.0,131.4 350.0,131.4 404.0,116.5 458.0,109.0 512.0,101.6 566.0,101.6 620.0,86.7"/>
+  <text x="632" y="90.72" font-size="11.5" text-anchor="start" font-weight="700" fill="#282828">client at 3 m from its AP</text>
+  <polyline fill="none" stroke="#8a8a8a" stroke-width="3" points="80.0,200.8 134.0,188.4 188.0,176.0 242.0,176.0 296.0,168.6 350.0,161.1 404.0,153.7 458.0,146.2 512.0,143.9 566.0,131.4 620.0,129.0"/>
+  <text x="632" y="133.004" font-size="11.5" text-anchor="start" font-weight="700" fill="#727272">client at 6 m from its AP</text>
+  <polyline fill="none" stroke="#bdbdbd" stroke-width="3" points="80.0,255.4 134.0,240.5 188.0,225.6 242.0,225.6 296.0,210.7 350.0,200.8 404.0,200.8 458.0,188.4 512.0,188.4 566.0,188.4 620.0,176.0"/>
+  <text x="632" y="180" font-size="11.5" text-anchor="start" font-weight="700" fill="#727272">client at 10 m from its AP</text>
+  <text x="350" y="340" font-size="11" text-anchor="middle" font-weight="400" fill="#727272">Distance between the two APs</text>
+  <text x="430" y="364" font-size="10.3" text-anchor="middle" font-weight="400" fill="#9a9a9a">Model: 20 MHz, one stream, 20 dBm, 21 dBm reference, best OBSS PD level for each point, each client on the side facing the other AP.</text>
+</svg>

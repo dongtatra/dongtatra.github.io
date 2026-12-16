@@ -1059,7 +1059,106 @@ function wps(fig: HTMLElement) {
 }
 
 // ---------------------------------------------------------------------------
-const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill, twt, beam, wps };
+// 8. BSS color: two cells on one channel, taking turns or transmitting together
+// ---------------------------------------------------------------------------
+function color(fig: HTMLElement) {
+	const W = 900, H = 400, P = 20, REF = 21, NOISE = -94;
+	const { controls, svg, status } = shell(fig, 'Two cells, one channel', W, H, 'Two access points and their clients, with throughput when they take turns and when they reuse the channel');
+	const SNR = [5, 8, 10, 13, 17, 21, 22.5, 24, 28, 30, 33.5, 36];
+	const RATE = [8.6, 17.2, 25.8, 34.4, 51.6, 68.8, 77.4, 86, 103.2, 114.7, 129, 143.4];
+	const loss = (d: number) => 47.2 + 20 * Math.log10(Math.min(d, 5)) + (d > 5 ? 35 * Math.log10(d / 5) : 0);
+	const lin = (x: number) => 10 ** (x / 10);
+	const rate = (s: number) => SNR.reduce((r, q, i) => (s >= q ? RATE[i] : r), 0);
+	const sinr = (s: number, i: number) => s - 10 * Math.log10(lin(NOISE) + lin(i));
+	const neg = (x: number) => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(0)} dBm`;
+
+	const X0 = 110, SC = 15, Y = 96;
+	let D = 35, d = 4, pd = -70, same = false;
+	const path = el('line', { x1: X0, y1: Y, y2: Y, stroke: C.line, 'stroke-width': 2, 'stroke-dasharray': '5 5' }, svg);
+	const heard = el('text', { y: Y - 34, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 600, fill: C.ink }, svg);
+	const node = (name: string, r: number) => {
+		const g = el('g', {}, svg);
+		const c = el('circle', { r, stroke: '#fff', 'stroke-width': 3 }, g);
+		el('text', { y: 5, 'text-anchor': 'middle', 'font-size': r > 15 ? 14 : 12, 'font-weight': 700, fill: '#fff' }, g, name);
+		const t = el('text', { y: r + 19, 'text-anchor': 'middle', 'font-size': 14, fill: C.muted }, g);
+		return { g, c, t };
+	};
+	const links = [0, 1].map(() => el('line', { y1: Y, y2: Y, 'stroke-width': 5, 'stroke-linecap': 'round' }, svg));
+	const apA = node('AP1', 21), apB = node('AP2', 21), stA = node('A', 13), stB = node('B', 13);
+
+	const BX = 190, BW = 560, MAX = 287;
+	const bar = (y: number, name: string) => {
+		el('text', { x: BX - 12, y: y + 22, 'text-anchor': 'end', 'font-size': 16, 'font-weight': 600, fill: C.ink }, svg, name);
+		el('rect', { x: BX, y, width: BW, height: 34, rx: 4, fill: '#f1f3f8' }, svg);
+		return {
+			a: el('rect', { x: BX, y, height: 34, rx: 4 }, svg),
+			b: el('rect', { y, height: 34, rx: 4 }, svg),
+			t: el('text', { x: BX + BW + 12, y: y + 22, 'font-size': 16, 'font-weight': 700, fill: C.ink }, svg),
+		};
+	};
+	el('text', { x: BX, y: 208, 'font-size': 14, fill: C.muted }, svg, 'Downlink throughput, Mbit/s (AP1 part, then AP2 part)');
+	const turns = bar(222, 'Take turns'), reuse = bar(278, 'Transmit together');
+	const verdict = el('text', { x: W / 2, y: 362, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700 }, svg);
+
+	function draw() {
+		const rssi = P - loss(D), allowed = !same && rssi < pd;
+		const p = pd <= -82 ? P : Math.min(P, REF - (pd + 82));
+		const full = rate(P - loss(d) - NOISE);
+		const a = rate(sinr(p - loss(d), P - loss(D - d))), b = rate(sinr(P - loss(d), p - loss(D - d)));
+		const ca = C.blue, cb = same ? C.blue : C.purple;
+		const xa = X0, xb = X0 + D * SC;
+		set(path, { x2: xb });
+		set(heard, { x: (xa + xb) / 2 });
+		heard.textContent = `AP1 hears AP2 at ${neg(rssi)}`;
+		for (const [n, x, f, t] of [[apA, xa, ca, 'color 7'], [apB, xb, cb, same ? 'color 7' : 'color 42'], [stA, xa + d * SC, ca, ''], [stB, xb - d * SC, cb, '']] as [typeof apA, number, string, string][]) {
+			set(n.g, { transform: `translate(${x} ${Y})` });
+			set(n.c, { fill: f });
+			n.t.textContent = t;
+		}
+		set(links[0], { x1: xa, x2: xa + d * SC, stroke: ca });
+		set(links[1], { x1: xb, x2: xb - d * SC, stroke: cb });
+		const fill = (o: typeof turns, u: number, v: number) => {
+			set(o.a, { width: (u / MAX) * BW, fill: ca });
+			set(o.b, { x: BX + (u / MAX) * BW, width: (v / MAX) * BW, fill: cb });
+		};
+		fill(turns, full / 2, full / 2);
+		turns.t.textContent = full.toFixed(0);
+		if (allowed) {
+			fill(reuse, a, b);
+			reuse.t.textContent = (a + b).toFixed(0);
+		} else {
+			fill(reuse, 0, 0);
+			reuse.t.textContent = 'not allowed';
+		}
+		const gain = (a + b) / full - 1;
+		verdict.textContent = !allowed ? 'AP1 waits' : Math.abs(gain) < 0.02 ? 'No difference' : gain > 0 ? `Reuse wins: +${(gain * 100).toFixed(0)}%` : `Reuse loses: −${(-gain * 100).toFixed(0)}%`;
+		set(verdict, { fill: !allowed ? C.muted : gain > 0.02 ? C.green : gain < -0.02 ? C.red : C.muted });
+		status.textContent = same
+			? 'Color collision: both cells use color 7, so AP1 believes that AP2 is part of its own network. It must wait for every frame above −82 dBm, whatever the OBSS PD level is.'
+			: !allowed
+				? `AP2 arrives at ${neg(rssi)}, which is not below the OBSS PD level of ${neg(pd)}. AP1 knows that the frame is foreign, but it still waits.`
+				: `AP1 ignores AP2 and transmits at ${p} dBm instead of ${P}. Its client gets ${a.toFixed(0)} Mbit/s${a ? '' : ', because the signal is now too weak against AP2'}, and AP2's client gets ${b.toFixed(0)}. ${gain > 0.02 ? 'Both cells are small enough for this to pay off.' : 'Two weak transmissions are not better than one good one at a time.'}`;
+		sD.setText(`APs ${D} m apart`);
+		sd.setText(`Client at ${d} m`);
+		sp.setText(`OBSS PD ${neg(pd)}`);
+		bt.textContent = same ? 'Use different colors' : 'Use the same color';
+	}
+	const sD = slider(controls, '', 20, 45, 1, D, (v) => { D = v; draw(); });
+	const sd = slider(controls, '', 2, 10, 1, d, (v) => { d = v; draw(); });
+	const sp = slider(controls, '', -82, -62, 1, pd, (v) => { pd = v; draw(); });
+	for (const [s, t] of [[sD, 'Distance between the access points'], [sd, 'Distance from each client to its access point'], [sp, 'OBSS PD level']] as [typeof sD, string][]) {
+		s.input.setAttribute('aria-label', t);
+		(s.input.previousElementSibling as HTMLElement).style.minWidth = '9.5em';
+	}
+	const bt = button(controls, 'Use the same color', () => {
+		same = !same;
+		draw();
+	});
+	draw();
+}
+
+// ---------------------------------------------------------------------------
+const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill, twt, beam, wps, color };
 
 document.querySelectorAll<HTMLElement>('[data-explainer]').forEach((fig) => {
 	const make = REGISTRY[fig.dataset.explainer ?? ''];

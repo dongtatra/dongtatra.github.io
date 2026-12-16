@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 370" width="860" height="370" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Maximum transmit power against OBSS PD level: every decibel of extra tolerance costs one decibel of power">
+  <rect x="0.5" y="0.5" width="859" height="369" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="30" y="30" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">The price of ignoring a neighbour</text>
+  <line x1="90" y1="300" x2="600" y2="300" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="304" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">0 dBm</text>
+  <line x1="90" y1="252.308" x2="600" y2="252.308" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="256.308" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">5 dBm</text>
+  <line x1="90" y1="204.615" x2="600" y2="204.615" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="208.615" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">10 dBm</text>
+  <line x1="90" y1="156.923" x2="600" y2="156.923" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="160.923" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">15 dBm</text>
+  <line x1="90" y1="109.231" x2="600" y2="109.231" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="113.231" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">20 dBm</text>
+  <line x1="90" y1="61.5385" x2="600" y2="61.5385" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="65.5385" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">25 dBm</text>
+  <text x="90" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">−82</text>
+  <text x="192" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">−78</text>
+  <text x="294" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">−74</text>
+  <text x="396" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">−70</text>
+  <text x="498" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">−66</text>
+  <text x="600" y="318" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">−62</text>
+  <line x1="90" y1="61.5385" x2="600" y2="252.308" stroke="#8a8a8a" stroke-width="2.8"/>
+  <line x1="90" y1="99.6923" x2="600" y2="290.462" stroke="#282828" stroke-width="2.8"/>
+  <text x="288.7" y="116.862" font-size="11.3" text-anchor="start" font-weight="700" fill="#727272">25 dBm reference: AP with 3 or more streams</text>
+  <text x="105.3" y="217.969" font-size="11.3" text-anchor="start" font-weight="700" fill="#282828">21 dBm reference:</text>
+  <text x="105.3" y="232.277" font-size="11.3" text-anchor="start" font-weight="700" fill="#282828">clients, small APs</text>
+  <text x="345" y="340" font-size="11" text-anchor="middle" font-weight="400" fill="#727272">OBSS PD level used (dBm, 20 MHz)</text>
+  <text x="345" y="358" font-size="10.5" text-anchor="middle" font-weight="400" fill="#9a9a9a">Vertical axis: maximum transmit power for the reuse transmission</text>
+  <rect x="632" y="66" width="204" height="166" rx="6" fill="#fafafa" stroke="#e7e7e7" stroke-width="1.2" />
+  <text x="648" y="92" font-size="11.5" text-anchor="start" font-weight="700" fill="#282828">Level</text>
+  <text x="752" y="92" font-size="11.5" text-anchor="end" font-weight="700" fill="#282828">21 ref</text>
+  <text x="824" y="92" font-size="11.5" text-anchor="end" font-weight="700" fill="#282828">25 ref</text>
+  <text x="648" y="117" font-size="11.5" text-anchor="start" font-weight="700" fill="#282828">−82</text>
+  <text x="752" y="117" font-size="11.5" text-anchor="end" font-weight="400" fill="#282828">no limit</text>
+  <text x="824" y="117" font-size="11.5" text-anchor="end" font-weight="400" fill="#282828">no limit</text>
+  <text x="648" y="142" font-size="11.5" text-anchor="start" font-weight="700" fill="#282828">−78</text>
+  <text x="752" y="142" font-size="11.5" text-anchor="end" font-weight="400" fill="#282828">17 dBm</text>
+  <text x="824" y="142" font-size="11.5" text-anchor="end" font-weight="400" fill="#282828">21 dBm</text>
+  <text x="648" y="167" font-size="11.5" text-anchor="start" font-weight="700" fill="#282828">−72</text>
+  <text x="752" y="167" font-size="11.5" text-anchor="end" font-weight="400" fill="#282828">11 dBm</text>
+  <text x="824" y="167" font-size="11.5" text-anchor="end" font-weight="400" fill="#282828">15 dBm</text>
+  <text x="648" y="192" font-size="11.5" text-anchor="start" font-weight="700" fill="#282828">−68</text>
+  <text x="752" y="192" font-size="11.5" text-anchor="end" font-weight="400" fill="#282828">7 dBm</text>
+  <text x="824" y="192" font-size="11.5" text-anchor="end" font-weight="400" fill="#282828">11 dBm</text>
+  <text x="648" y="217" font-size="11.5" text-anchor="start" font-weight="700" fill="#282828">−62</text>
+  <text x="752" y="217" font-size="11.5" text-anchor="end" font-weight="400" fill="#282828">1 dBm</text>
+  <text x="824" y="217" font-size="11.5" text-anchor="end" font-weight="400" fill="#282828">5 dBm</text>
+</svg>
