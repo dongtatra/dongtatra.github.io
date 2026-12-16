@@ -971,7 +971,95 @@ function beam(fig: HTMLElement) {
 }
 
 // ---------------------------------------------------------------------------
-const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill, twt, beam };
+// 7. WPS: the registration protocol, and where each kind of wrong password stops it
+// ---------------------------------------------------------------------------
+function wps(fig: HTMLElement) {
+	const W = 900, H = 470, L = 250, R = 650, Y0 = 84, DY = 42;
+	const { controls, svg, status } = shell(fig, 'M1 to M8, and where a wrong PIN stops', W, H, 'Message sequence between a WPS Enrollee and Registrar');
+	type Msg = [name: string, fromRight: boolean, text: string];
+	const FULL: Msg[] = [
+		['M1', false, 'nonce, public key'],
+		['M2', true, 'nonce, public key'],
+		['M3', false, 'commitment to both halves'],
+		['M4', true, 'commitment, secret 1'],
+		['M5', false, 'secret 1'],
+		['M6', true, 'secret 2'],
+		['M7', false, 'secret 2, AP settings'],
+		['M8', true, 'credential'],
+	];
+	const NACK: Msg = ['NACK', false, 'config error 18'];
+	const DONE = 'Both halves matched on both sides.';
+	const CASES: Record<string, { left: string; right: string; msgs: Msg[]; end: string }> = {
+		'Push button': {
+			left: 'Client (Enrollee)', right: 'AP (Registrar)',
+			msgs: FULL.map((m) => (m[0] === 'M7' ? ['M7', false, 'secret 2'] : m) as Msg),
+			end: 'The same eight messages run with the fixed password 00000000. Everything is encrypted, but nothing proves which device is on the other side.',
+		},
+		'Right PIN': {
+			left: 'AP (Enrollee)', right: 'External Registrar', msgs: FULL,
+			end: `${DONE} The AP already gives its current network name and key to the Registrar in M7, before M8.`,
+		},
+		'Wrong first half': {
+			left: 'AP (Enrollee)', right: 'External Registrar', msgs: [...FULL.slice(0, 4), NACK],
+			end: 'The AP opens secret 1 from M4, finds that the first half does not match, and answers NACK instead of M5. The sender now knows that these 4 digits are wrong: at most 10,000 tries.',
+		},
+		'Wrong second half': {
+			left: 'AP (Enrollee)', right: 'External Registrar', msgs: [...FULL.slice(0, 6), NACK],
+			end: 'M5 arrived, so the first half is right. The NACK after M6 says only the second half is wrong. With the checksum digit, at most 1,000 tries remain.',
+		},
+	};
+	const heads = [L, R].map((x) => {
+		el('rect', { x: x - 115, y: 16, width: 230, height: 36, rx: 8, fill: '#f4f6fb', stroke: C.line }, svg);
+		el('line', { x1: x, x2: x, y1: 52, y2: H - 14, stroke: C.line, 'stroke-width': 2 }, svg);
+		return el('text', { x, y: 40, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: C.ink }, svg);
+	});
+	const layer = el('g', {}, svg);
+	const buttons: [string, HTMLButtonElement][] = [];
+	let run = 0;
+	async function play(name: string) {
+		const id = ++run, c = CASES[name];
+		for (const [n, b] of buttons) {
+			b.classList.toggle('on', n === name);
+			b.setAttribute('aria-pressed', String(n === name));
+		}
+		layer.replaceChildren();
+		heads[0].textContent = c.left;
+		heads[1].textContent = c.right;
+		status.textContent = `${name}: running…`;
+		for (const [i, [m, fromRight, text]] of c.msgs.entries()) {
+			const y = Y0 + i * DY + 10, a = fromRight ? R : L, d = fromRight ? -1 : 1, b = fromRight ? L : R;
+			const col = m === 'NACK' ? C.red : fromRight ? C.purple : C.blue;
+			el('text', { x: (L + R) / 2, y: y - 8, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 600, fill: m === 'NACK' ? C.red : C.ink }, layer, `${m}: ${text}`);
+			const line = el('line', { x1: a, x2: a, y1: y, y2: y, stroke: col, 'stroke-width': 3 }, layer);
+			const tip = el('polygon', { points: `0,0 ${-11 * d},-6 ${-11 * d},6`, fill: col }, layer);
+			await tween(260, (t) => {
+				if (id !== run) return;
+				set(line, { x2: a + (b - a) * t - 6 * d });
+				set(tip, { transform: `translate(${a + (b - a) * t} ${y})` });
+			});
+			if (id !== run) return;
+			await sleep(120);
+			if (id !== run) return;
+		}
+		if (c.msgs.length < 8) {
+			const y = Y0 + c.msgs.length * DY + 14;
+			el('text', { x: (L + R) / 2, y, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: C.red }, layer, 'Session ends here');
+		}
+		status.textContent = c.end;
+	}
+	for (const n of Object.keys(CASES)) buttons.push([n, button(controls, n, () => void play(n))]);
+	let seen = false;
+	heads[0].textContent = CASES['Push button'].left;
+	heads[1].textContent = CASES['Push button'].right;
+	status.textContent = 'Choose a case to see how far the exchange goes.';
+	onVisibility(svg, () => {
+		if (!seen) void play('Push button');
+		seen = true;
+	});
+}
+
+// ---------------------------------------------------------------------------
+const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill, twt, beam, wps };
 
 document.querySelectorAll<HTMLElement>('[data-explainer]').forEach((fig) => {
 	const make = REGISTRY[fig.dataset.explainer ?? ''];

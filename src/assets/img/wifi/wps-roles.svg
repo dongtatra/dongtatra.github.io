@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 312" width="860" height="312" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="WPS roles: adding a client, where the client is Enrollee and the AP is Registrar, and external Registrar setup, where the roles are swapped">
+  <rect x="0.5" y="0.5" width="859" height="311" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="30" y="30" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">1. Adding a client</text>
+  <rect x="30" y="46" width="180" height="74" rx="6" fill="#f4f4f4" stroke="#606060" stroke-width="1.4" />
+  <text x="120" y="78" font-size="14" text-anchor="middle" font-weight="700" fill="#282828">Client</text>
+  <text x="120" y="98" font-size="11.5" text-anchor="middle" font-weight="400" fill="#727272">Enrollee</text>
+  <rect x="650" y="46" width="180" height="74" rx="6" fill="#e2e2e2" stroke="#606060" stroke-width="1.4" />
+  <text x="740" y="78" font-size="14" text-anchor="middle" font-weight="700" fill="#282828">AP</text>
+  <text x="740" y="98" font-size="11.5" text-anchor="middle" font-weight="400" fill="#727272">Registrar (built in)</text>
+  <line x1="216" y1="68" x2="644" y2="68" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="644.0,68.0 636.7,64.7 636.7,71.3" fill="#4d4d4d"/>
+  <text x="430" y="60" font-size="11.5" text-anchor="middle" font-weight="600" fill="#282828">M1: "I want to join"</text>
+  <line x1="644" y1="102" x2="216" y2="102" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="216.0,102.0 223.3,105.3 223.3,98.7" fill="#4d4d4d"/>
+  <text x="430" y="94" font-size="11.5" text-anchor="middle" font-weight="600" fill="#282828">M8: network name and key</text>
+  <text x="430" y="142" font-size="11.5" text-anchor="middle" font-weight="400" fill="#727272">Password: the client’s PIN, or a button press on both</text>
+  <text x="30" y="182" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">2. External Registrar managing the AP</text>
+  <rect x="30" y="198" width="180" height="74" rx="6" fill="#f4f4f4" stroke="#606060" stroke-width="1.4" />
+  <text x="120" y="230" font-size="14" text-anchor="middle" font-weight="700" fill="#282828">AP</text>
+  <text x="120" y="250" font-size="11.5" text-anchor="middle" font-weight="400" fill="#727272">Enrollee</text>
+  <rect x="650" y="198" width="180" height="74" rx="6" fill="#e2e2e2" stroke="#606060" stroke-width="1.4" />
+  <text x="740" y="230" font-size="14" text-anchor="middle" font-weight="700" fill="#282828">Laptop or phone</text>
+  <text x="740" y="250" font-size="11.5" text-anchor="middle" font-weight="400" fill="#727272">External Registrar</text>
+  <line x1="216" y1="220" x2="644" y2="220" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="644.0,220.0 636.7,216.7 636.7,223.3" fill="#4d4d4d"/>
+  <text x="430" y="212" font-size="11.5" text-anchor="middle" font-weight="600" fill="#282828">M1: "configure me"</text>
+  <line x1="216" y1="254" x2="644" y2="254" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="644.0,254.0 636.7,250.7 636.7,257.3" fill="#4d4d4d"/>
+  <text x="430" y="246" font-size="11.5" text-anchor="middle" font-weight="600" fill="#282828">M7: current name and key (then M8: new settings)</text>
+  <text x="430" y="294" font-size="11.5" text-anchor="middle" font-weight="400" fill="#727272">Password: the AP’s own PIN, often printed on a label</text>
+  <line x1="24" y1="158" x2="836" y2="158" stroke="#e7e7e7" stroke-width="1"/>
+</svg>
