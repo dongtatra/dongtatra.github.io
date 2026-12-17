@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="900" height="500" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Bit and byte layout of the BSS color fields: HE-SIG-A, HE Operation, BSS Color Change Announcement and Spatial Reuse Parameter Set">
+  <rect x="0.5" y="0.5" width="899" height="499" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="24" y="28" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">HE-SIG-A, first part (HE SU frame): sent in the physical header</text>
+  <rect x="80" y="40" width="30.6154" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="95.3077" y="59" font-size="9" text-anchor="middle" font-weight="700" fill="#282828">For-</text>
+  <text x="95.3077" y="73" font-size="9" text-anchor="middle" font-weight="700" fill="#282828">mat</text>
+  <text x="95.3077" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">0</text>
+  <rect x="110.615" y="40" width="30.6154" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="125.923" y="59" font-size="9" text-anchor="middle" font-weight="700" fill="#282828">Beam</text>
+  <text x="125.923" y="73" font-size="9" text-anchor="middle" font-weight="700" fill="#282828">chg.</text>
+  <text x="125.923" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="141.231" y="40" width="30.6154" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="156.538" y="59" font-size="9" text-anchor="middle" font-weight="700" fill="#282828">UL /</text>
+  <text x="156.538" y="73" font-size="9" text-anchor="middle" font-weight="700" fill="#282828">DL</text>
+  <text x="156.538" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">2</text>
+  <rect x="171.846" y="40" width="122.462" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="233.077" y="66" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">MCS</text>
+  <text x="233.077" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">3-6</text>
+  <rect x="294.308" y="40" width="30.6154" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="309.615" y="66" font-size="9" text-anchor="middle" font-weight="700" fill="#282828">DCM</text>
+  <text x="309.615" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">7</text>
+  <rect x="324.923" y="40" width="183.692" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="416.769" y="66" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">BSS Color</text>
+  <text x="416.769" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">8-13</text>
+  <rect x="508.615" y="40" width="30.6154" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="523.923" y="66" font-size="9" text-anchor="middle" font-weight="700" fill="#282828">Res.</text>
+  <text x="523.923" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">14</text>
+  <rect x="539.231" y="40" width="122.462" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="600.462" y="66" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Spatial Reuse</text>
+  <text x="600.462" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">15-18</text>
+  <rect x="661.692" y="40" width="61.2308" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="692.308" y="59" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Band-</text>
+  <text x="692.308" y="73" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">width</text>
+  <text x="692.308" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">19-20</text>
+  <rect x="722.923" y="40" width="61.2308" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="753.538" y="59" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">GI +</text>
+  <text x="753.538" y="73" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">LTF</text>
+  <text x="753.538" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">21-22</text>
+  <rect x="784.154" y="40" width="91.8462" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="830.077" y="66" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Streams</text>
+  <text x="830.077" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">23-25</text>
+  <text x="24" y="99" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Bits</text>
+  <text x="24" y="140" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">HE Operation element: in Beacons, Probe and Association Responses</text>
+  <rect x="80" y="152" width="100" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="130" y="171" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Element ID</text>
+  <text x="130" y="186" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">255</text>
+  <text x="130" y="211" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="180" y="152" width="70" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="215" y="178" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Length</text>
+  <text x="215" y="211" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="250" y="152" width="110" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="305" y="171" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Element ID</text>
+  <text x="305" y="186" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Extension 36</text>
+  <text x="305" y="211" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="360" y="152" width="160" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="440" y="171" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">HE Operation</text>
+  <text x="440" y="186" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Parameters</text>
+  <text x="440" y="211" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">3</text>
+  <rect x="520" y="152" width="130" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="585" y="171" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">BSS Color</text>
+  <text x="585" y="186" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Information</text>
+  <text x="585" y="211" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="650" y="152" width="130" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="715" y="171" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Basic MCS</text>
+  <text x="715" y="186" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">and NSS Set</text>
+  <text x="715" y="211" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">2</text>
+  <rect x="780" y="152" width="96" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="828" y="178" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">More info</text>
+  <text x="828" y="211" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">variable</text>
+  <text x="24" y="211" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Octets</text>
+  <line x1="520" y1="212" x2="360" y2="236" stroke="#a1a1a1" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <line x1="650" y1="212" x2="876" y2="236" stroke="#a1a1a1" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <rect x="360" y="238" width="300" height="28" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="510" y="256" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">BSS Color</text>
+  <text x="510" y="281" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">0-5</text>
+  <rect x="660" y="238" width="108" height="28" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="714" y="256" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Partial</text>
+  <text x="714" y="281" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">6</text>
+  <rect x="768" y="238" width="108" height="28" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="822" y="256" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Disabled</text>
+  <text x="822" y="281" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">7</text>
+  <text x="24" y="281" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272"></text>
+  <text x="330" y="281" font-size="10.5" text-anchor="end" font-weight="400" fill="#727272">Bits</text>
+  <text x="24" y="314" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">BSS Color Change Announcement element</text>
+  <rect x="80" y="326" width="100" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="130" y="345" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Element ID</text>
+  <text x="130" y="360" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">255</text>
+  <text x="130" y="385" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="180" y="326" width="70" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="215" y="345" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Length</text>
+  <text x="215" y="360" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">3</text>
+  <text x="215" y="385" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="250" y="326" width="110" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="305" y="345" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Element ID</text>
+  <text x="305" y="360" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Extension 42</text>
+  <text x="305" y="385" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="360" y="326" width="200" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="460" y="345" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Color Switch</text>
+  <text x="460" y="360" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Countdown</text>
+  <text x="460" y="385" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="560" y="326" width="200" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="660" y="345" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">New BSS Color</text>
+  <text x="660" y="360" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Information</text>
+  <text x="660" y="385" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <text x="24" y="385" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Octets</text>
+  <text x="24" y="418" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">Spatial Reuse Parameter Set element</text>
+  <rect x="80" y="430" width="100" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="130" y="449" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Element ID</text>
+  <text x="130" y="464" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">255</text>
+  <text x="130" y="489" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="180" y="430" width="60" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="210" y="456" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Length</text>
+  <text x="210" y="489" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="240" y="430" width="104" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="292" y="449" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Element ID</text>
+  <text x="292" y="464" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Extension 39</text>
+  <text x="292" y="489" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="344" y="430" width="80" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="384" y="456" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">SR Control</text>
+  <text x="384" y="489" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="424" y="430" width="120" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="484" y="449" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Non-SRG OBSS</text>
+  <text x="484" y="464" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">PD Max Offset</text>
+  <text x="484" y="489" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">0 or 1</text>
+  <rect x="544" y="430" width="120" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="604" y="449" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">SRG OBSS PD</text>
+  <text x="604" y="464" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Min, Max Offset</text>
+  <text x="604" y="489" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">0 or 2</text>
+  <rect x="664" y="430" width="100" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="714" y="449" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">SRG Color</text>
+  <text x="714" y="464" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Bitmap</text>
+  <text x="714" y="489" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">0 or 8</text>
+  <rect x="764" y="430" width="112" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="820" y="449" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">SRG Partial</text>
+  <text x="820" y="464" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">BSSID Bitmap</text>
+  <text x="820" y="489" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">0 or 8</text>
+  <text x="24" y="489" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Octets</text>
+</svg>

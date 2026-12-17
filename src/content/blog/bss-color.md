@@ -1,6 +1,6 @@
 ---
 title: 'BSS Color in Wi-Fi: What It Does and When It Helps'
-description: 'BSS color and OBSS PD spatial reuse explained: how a 6-bit color is used, why color alone does not raise throughput, the power price of ignoring a neighbour, when reuse wins or loses, color collisions and changes, hostapd, OpenWrt and driver behaviour, capture filters and troubleshooting.'
+description: 'BSS color and OBSS PD spatial reuse explained: how a 6-bit color is used, why color alone does not raise throughput, the power price of ignoring a neighbour, when reuse wins or loses, color collisions and changes, the 802.11 frames decoded byte by byte, hostapd, OpenWrt and driver behaviour, capture filters and troubleshooting.'
 pubDate: 'December 16 2026'
 heroImage: '../../assets/hero/bss-color.jpg'
 category: 'Wi-Fi'
@@ -40,12 +40,11 @@ Why not use the BSSID? Because that is in the MAC header, which comes later, at 
 
 The AP announces its color in the HE Operation element:
 
-```text
-BSS Color Information = 0x2a
-  bits 0-5 = 42    BSS color
-  bit 6    = 0     partial BSS color
-  bit 7    = 0     BSS color disabled (0 means it is in use)
-```
+| Bits of `0x2a` | Field | Value |
+|---|---|---|
+| 0-5 | BSS Color | 42 |
+| 6 | Partial BSS Color | 0 |
+| 7 | BSS Color Disabled | 0, so the color is in use |
 
 So `0xaa` means "my color is 42, but do not use it". An AP uses this state when it finds a problem, as we will see.
 
@@ -168,18 +167,11 @@ The last one is an important warning. Spatial reuse works between equals. Agains
 
 The AP announces its policy in the **Spatial Reuse Parameter Set** element. This one allows reuse up to −72 dBm:
 
-```text
-ff 03 27 05 0a
-ff           Element ID (extension)
-03           Length
-27           Extension ID 39, Spatial Reuse Parameter Set
-05           SR Control
-               bit 0 = 1   PSR not allowed
-               bit 1 = 0   OBSS PD reuse is allowed
-               bit 2 = 1   an offset follows
-               bit 3 = 0   no group information
-0a           Offset 10: limit is -82 + 10 = -72 dBm
-```
+| Bytes | Field | Meaning |
+|---|---|---|
+| `ff 03 27` | Element header | Spatial Reuse Parameter Set (39), 3 bytes |
+| `05` | SR Control | Bit 0 = 1: PSR not allowed. Bit 1 = 0: **OBSS PD reuse is allowed**. Bit 2 = 1: an offset follows. Bit 3 = 0: no group information |
+| `0a` | Non-SRG OBSS PD Max Offset | 10: the limit is −82 + 10 = **−72 dBm** |
 
 Two terms in there need an explanation:
 
@@ -212,13 +204,158 @@ When a neighbour has your color, its frames look like your own. Your devices alw
 The kernel compares the color in every Beacon it receives from other networks with its own, unless the hardware does this alone. On a match it informs hostapd. [5] Then: [6]
 
 1. hostapd waits. The collision must continue for at least **50 seconds**, so a passing hotspot causes no change.
-2. It picks a new random color that is not in the reported list. If no color is free, it turns coloring off.
-3. It sends a **BSS Color Change Announcement** with a countdown of 10 Beacons, about one second. During this time the color is marked as disabled.
+2. It disables the color and picks a new random one that is not in the reported list. If no color is free, it turns coloring off.
+3. It sends a **BSS Color Change Announcement** with a countdown of 10 Beacons, about one second. During this time the old color stays in the Beacon, marked as disabled.
 4. All BSSs on the radio switch together, because they share one color.
+
+A client can also report a collision, in a WNM Event Report frame. hostapd accepts it and treats it like its own discovery. [6] I found no code that sends this report in wpa_supplicant, so do not expect it from a Linux client.
 
 There is a weakness. The kernel's software check reports only the color that collided, so the new random color can hit *another* neighbour. OpenWrt carries its own patch that learns the colors in use from received Beacons. [7]
 
 Clients do not need to reconnect for a color change. A client that misses the announcement will learn the new color from the next Beacon.
+
+---
+
+### The Messages, Byte by Byte
+
+---
+
+This section follows one color collision through its 802.11 frames, from normal use to the new color.
+
+![Messages of a BSS color collision](../../assets/img/wifi/bc-messages.svg)
+
+| Device | Address | Color | Signal at the capture card |
+|---|---|---|---|
+| My access point | `02:00:00:00:0a:01` | 42, later 23 | −45 dBm |
+| My client | `02:00:00:00:0c:01` | | −50 dBm |
+| Foreign network | `02:00:00:00:0b:01` | 17 | −76 dBm |
+| New neighbour | `02:00:00:00:0e:01` | 42 | −70 dBm |
+
+The viewer shows nine frames in the layout of a protocol analyser. Choose a frame, then a field: its bytes are marked, and the line below gives the Wireshark field name. You can also click on a byte.
+
+<figure class="explainer" data-explainer="packets" data-frames="bss-color"></figure>
+
+You can open the same frames in Wireshark: [bss-color-example.pcap](/captures/bss-color-example.pcap).
+
+These are **constructed examples, not a recording**. The elements have the same fields and order as in hostapd, [6] and I checked the file with Wireshark. Elements that have nothing to do with color are left out, the encrypted data is dummy data, and frame 5 is shown without encryption.
+
+---
+
+#### Where the Color Is Carried
+
+---
+
+![Layout of the fields that carry the BSS color](../../assets/img/wifi/bc-elements.svg)
+
+There are two very different places:
+
+- **HE-SIG-A** is in the physical header of *each* Wi-Fi 6 frame. Devices use this one to decide within microseconds.
+- The **elements** are in Beacons and other management frames. They tell clients which color to look for, and which rules apply.
+
+A Beacon is normally sent in the old 802.11a format at 6 Mbit/s. It *announces* a color, but its own physical header has none.
+
+---
+
+#### Frame 1: the Beacon Sets the Rules
+
+---
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `ff 07 24` | Element header | HE Operation (36), 7 bytes |
+| `f0 3f 00` | HE Operation Parameters | RTS threshold off, no forced TWT |
+| `2a` | **BSS Color Information** | **Color 42, in use** |
+| `fc ff` | Basic HE-MCS and NSS Set | MCS 0-7 with one stream is required |
+
+The Spatial Reuse Parameter Set follows, with the five bytes decoded above: reuse is allowed up to −72 dBm.
+
+---
+
+#### Frames 2 and 3: Mine and Foreign
+
+---
+
+HE-SIG-A is not part of the 802.11 frame that a capture file contains. The capture card copies its values into the **radiotap header**, which it puts in front of each frame. These are the important bytes:
+
+| Bytes in frame 2 | Bytes in frame 3 | Field | Frame 2 | Frame 3 |
+|---|---|---|---|---|
+| `d3` | `b4` | Antenna signal | −45 dBm | −76 dBm |
+| `34 44` | `34 44` | HE Data 1 | Color is known | Color is known |
+| `2a 09` | `11 04` | **HE Data 3** | **Color 42**, MCS 9 | **Color 17**, MCS 4 |
+| `00 00` | `00 00` | HE Data 4 | Spatial Reuse 0 | Spatial Reuse 0 |
+
+Always look at HE Data 1 first. If its bit 2 is 0, the card did not report the color, and the value in HE Data 3 means nothing.
+
+Now think like my access point, and assume that it receives both frames as strongly as the capture card:
+
+1. **Frame 2** has color 42. A device of my network must wait.
+2. **Frame 3** has color 17, so it is foreign. It arrives at −76 dBm, below the limit of −72 dBm.
+3. Its Spatial Reuse field is 0. This forbids only the PSR method, so OBSS PD is possible.
+4. The AP may ignore frame 3 and transmit. With the full offset of 10 dB, it may use at most 21 − 10 = **11 dBm**.
+
+The sender of a frame has a veto in the same field. The value **15** forbids both PSR and OBSS PD reuse of that frame, except inside a common group (SRG). [1] Values 13 and 14 also limit reuse. I do not describe them here, because I did not have the text of the standard.
+
+---
+
+#### Frame 4: the Collision
+
+---
+
+```text
+MyNetwork      02:00:00:00:0a:01   ff 07 24 f0 3f 00 2a fc ff
+NewNeighbor    02:00:00:00:0e:01   ff 07 24 f0 3f 00 2a fc ff
+```
+
+The BSSID is different, the color byte is the same. That is all a collision is. The Linux kernel makes exactly this comparison. It skips the check if the neighbour's *disabled* bit is set, so a value of `aa` would not count. [5]
+
+---
+
+#### Frame 5: a Client Reports It
+
+---
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `0a 01 01` | Category, Action, Token | WNM, Event Report, dialog 1 |
+| `4f 13` | Element header | Event Report (79), 19 bytes |
+| `01 04 00` | Token, Type, Status | Event 1, type 4 = **BSS Color Collision**, successful |
+| `40 1c 1b 06 00 00 00 00` | Event TSF | Time of the event on the AP's clock |
+| `00 00 02 00 00 04 00 00` | **Color bitmap** | One bit per color: **17 and 42** are in use |
+
+To read the bitmap, multiply the byte position by 8 and add the bit position. `02` in byte 2 is bit 1, so 2 × 8 + 1 = 17. `04` in byte 5 is bit 2, so 5 × 8 + 2 = 42.
+
+This report is more useful than the kernel's own check, because it lists *all* colors that the client hears, not only the one that collided. One report is not enough, however. hostapd changes the color only if reports continue for at least 50 seconds. It uses the list from the last one. [6]
+
+---
+
+#### Frames 6 to 8: the Change
+
+---
+
+| | Color byte in HE Operation | Announcement element | Meaning |
+|---|---|---|---|
+| Frame 1 | `2a` | none | Color 42 in use |
+| Frame 6 | `aa` | `ff 03 2a 0a 17` | 42 disabled, color 23 in **10** Beacons |
+| Frame 7 | `aa` | `ff 03 2a 01 17` | 42 disabled, color 23 in **1** Beacon |
+| Frame 8 | `17` | none | Color 23 in use |
+
+Do not confuse the two `2a` values: in the announcement it is the element number 42, which happens to be equal to our color.
+
+During the countdown, nobody can use the color for decisions, so spatial reuse is off for about one second. Frame 9 is the proof that the change worked: the data frames now carry color 23 (`17`) in the physical header.
+
+---
+
+#### Reading Order for a Color Problem
+
+---
+
+1. **Beacon:** is the color byte between `01` and `3f`? A value of `80` or more means disabled.
+2. **Data frames:** does HE Data 3 show the *same* color as the Beacon? If not, the driver did not apply the change.
+3. **Neighbours:** list all Beacons on the channel with their color. Is any of them equal to yours?
+4. **SR Control:** is bit 1 equal to 0? If it is 1, OBSS PD reuse is forbidden, whatever the color is.
+5. **Countdown:** does it reach 1, and is the new color used in the next Beacon?
+
+Use a recent Wireshark for frame 5. Version 4.2.2 marks it as *Malformed* because it skips the dialog token. The current source reads the token, but it still does not decode the report itself. [8]
 
 ---
 
@@ -290,6 +427,7 @@ I read this in the source code and did not test it on hardware. It shows why two
 | Color in a Wi-Fi 6 frame | `radiotap.he.data_3.bss_color == 42` |
 | Color in a Wi-Fi 7 frame | `radiotap.u_sig.common.bss_color == 42` |
 | Color change announcements | `wlan.ext_tag.bss_color_change.new_bss_color` |
+| Reports from clients | `wlan.fixed.category_code == 10 && wlan.fixed.action_code == 1` |
 | APs that allow OBSS PD reuse | `wlan.ext_tag.spatial_reuse.sr_control.non_srg_obss_pd_sr_dis == 0` |
 
 The radiotap filters work only if the capture card reports these fields. [8]

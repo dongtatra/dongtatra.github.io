@@ -2,6 +2,8 @@
 // A post opts in with an empty element such as <figure class="explainer" data-explainer="huffman"></figure>.
 // If the paragraph just before it holds only a static image, that image is the no-JS / RSS fallback and is hidden here.
 
+import type { Frame } from './mlo-frames';
+
 const NS = 'http://www.w3.org/2000/svg';
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const C = { ink: '#222', muted: '#667', line: '#c9ced9', blue: '#2f6db5', green: '#3c8a3a', amber: '#c27c00', red: '#c0392b', purple: '#6b4fa8', accent: '#fc3d21' };
@@ -1346,9 +1348,16 @@ function mlo(fig: HTMLElement) {
 // ---------------------------------------------------------------------------
 // 11. Packet viewer: packet list, field tree and bytes, linked to each other
 // ---------------------------------------------------------------------------
+const FRAME_SETS: Record<string, { title: string; load: () => Promise<{ frames: Frame[] }> }> = {
+	mlo: { title: 'The connection, frame by frame', load: () => import('./mlo-frames') },
+	'bss-color': { title: 'A color collision, frame by frame', load: () => import('./bss-color-frames') },
+};
+// The post picks a set with data-frames="…"; the default is the MLO one.
 async function packets(fig: HTMLElement) {
-	const { frames } = await import('./mlo-frames');
-	type Node = (typeof frames)[number]['tree'][number];
+	const set = FRAME_SETS[fig.dataset.frames ?? 'mlo'];
+	if (!set) return;
+	const { frames } = await set.load();
+	type Node = Frame['tree'][number];
 	type Row = { node: Node; btn: HTMLButtonElement; kids?: HTMLElement; parent?: Row };
 	const div = (cls: string, label: string, parent: HTMLElement = fig) => {
 		const d = document.createElement('div');
@@ -1358,7 +1367,7 @@ async function packets(fig: HTMLElement) {
 		parent.appendChild(d);
 		return d;
 	};
-	const { controls, svg, status } = shell(fig, 'The connection, frame by frame', 1, 1, '');
+	const { controls, svg, status } = shell(fig, set.title, 1, 1, '');
 	svg.remove();
 	fig.classList.add('pk');
 	const list = div('pk-list', 'Frames');
@@ -1367,18 +1376,18 @@ async function packets(fig: HTMLElement) {
 	const hex = div('pk-hex', 'Bytes', panes);
 	fig.appendChild(status);
 
-	const OPEN = /^(Tagged|Ext Tag: (Multi|TID)|Tag: Reduced|Common Info \(|Per-STA|STA Info \(|STA Profile|Fixed|802\.1X|Key Data \(|MLO|MAC Address KDE|EML Control|EMLSR Link)/;
+	const OPEN = /^(Tagged|Radiotap Header .*26|HE (information|Data [34])|Ext Tag: (Multi|TID|HE Op|BSS Color|Spatial)|BSS Color Information|SR Control|New BSS Color Info|Tag: (Reduced|Event)|BSS Color Bitmap|Common Info \(|Per-STA|STA Info \(|STA Profile|Fixed|802\.1X|Key Data \(|MLO|MAC Address KDE|EML Control|EMLSR Link)/;
 	const narrow = matchMedia('(max-width: 640px)');
 	let cur = 0, rows: Row[] = [], bytes: HTMLElement[] = [], chars: HTMLElement[] = [], sel: Row | undefined;
 
 	const head = document.createElement('div');
 	head.className = 'pk-row pk-headrow';
-	for (const h of ['No.', 'Source', 'Destination', 'Length', 'Info']) head.appendChild(document.createElement('span')).textContent = h;
+	for (const h of ['No.', 'Source', 'Destination', frames[0].time ? 'Time' : 'Length', 'Info']) head.appendChild(document.createElement('span')).textContent = h;
 	list.appendChild(head);
 	const items = frames.map((f, i) => {
 		const b = button(list, '', () => show(i));
 		b.className = 'pk-row';
-		for (const v of [i + 1, f.src, f.dst, f.hex.length / 2, f.info]) b.appendChild(document.createElement('span')).textContent = String(v);
+		for (const v of [i + 1, f.src, f.dst, f.time ?? f.hex.length / 2, f.info]) b.appendChild(document.createElement('span')).textContent = String(v);
 		return b;
 	});
 
@@ -1485,7 +1494,8 @@ async function packets(fig: HTMLElement) {
 		sel = undefined;
 		for (const n of frames[i].tree) add(n, tree, 0);
 		drawBytes();
-		select(rows.find((r) => /^(Ext Tag: (Multi|TID)|Key Data \(|EML Control)/.test(r.node[0])) ?? rows[0]);
+		const focus = frames[i].focus;
+		select(rows.find((r) => (focus ? r.node[0].startsWith(focus) : /^(Ext Tag: (Multi|TID)|Key Data \(|EML Control)/.test(r.node[0]))) ?? rows[0]);
 	}
 	button(controls, 'Expand all', () => rows.forEach((r) => open(r, true)));
 	button(controls, 'Collapse all', () => {

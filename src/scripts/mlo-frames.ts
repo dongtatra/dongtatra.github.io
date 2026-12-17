@@ -5,6 +5,8 @@ export interface Frame {
 	src: string;
 	dst: string;
 	info: string;
+	time?: string; // seconds since the first frame, shown instead of the length
+	focus?: string; // start of the label of the field to select first
 	hex: string;
 	tree: Node[];
 }
