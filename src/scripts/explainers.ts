@@ -1158,7 +1158,80 @@ function color(fig: HTMLElement) {
 }
 
 // ---------------------------------------------------------------------------
-const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill, twt, beam, wps, color };
+// 9. OFDMA: the same downlink data sent one client at a time, or in parallel
+// ---------------------------------------------------------------------------
+function ofdma(fig: HTMLElement) {
+	const W = 900, H = 400, X0 = 24, TW = 852;
+	const { controls, svg, status } = shell(fig, 'One by one, or all together', W, H, 'Timeline of downlink data sent to clients one at a time and with OFDMA');
+	const SIZES = [100, 200, 500, 1300, 4000, 16000];
+	const HUES = [C.blue, C.purple, C.green, C.amber];
+	// Data bits per symbol at MCS 7, one stream, when 80 MHz is split into this many equal units.
+	const BITS: Record<number, number> = { 1: 4900, 2: 2340, 4: 1170, 8: 510, 16: 240 };
+	const TONES: Record<number, number> = { 1: 996, 2: 484, 4: 242, 8: 106, 16: 52 };
+	const ACCESS = 43 + 67.5, SU_PRE = 43.2, MU_PRE = 51.2, ACK = 48;
+	const data = (bytes: number, bits: number) => Math.ceil((8 * (bytes + 60) + 22) / bits) * 13.6;
+
+	let n = 8, si = 3, gap = true;
+	const head = (y: number) => el('text', { x: X0, y, 'font-size': 16, 'font-weight': 600, fill: C.ink }, svg);
+	const h1 = head(34), h2 = head(154);
+	const lane1 = el('g', {}, svg), lane2 = el('g', {}, svg);
+	const verdict = el('text', { x: W / 2, y: 384, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700 }, svg);
+	const rect = (g: SVGElement, x: number, y: number, w: number, h: number, fill: string, stroke = '#fff') =>
+		el('rect', { x, y, width: Math.max(w, 0.5), height: h, fill, stroke, 'stroke-width': h > 12 && w > 4 ? 1 : 0.4 }, g);
+
+	function draw() {
+		const bytes = SIZES[si], ru = [1, 2, 4, 8, 16].find((k) => k >= n) as number;
+		const one = data(bytes, BITS[1]), par = data(bytes, BITS[ru]);
+		const pre1 = ACCESS + SU_PRE, pre2 = ACCESS + (gap ? 116 : 0) + MU_PRE;
+		const ack2 = 16 + 47.2 + Math.ceil(390 / BITS[ru]) * 13.6;
+		const t1 = n * (pre1 + one + ACK), t2 = pre2 + par + ack2;
+		const k = TW / Math.max(t1, t2);
+		lane1.replaceChildren();
+		lane2.replaceChildren();
+		for (let i = 0; i < n; i++) {
+			const x = X0 + i * (pre1 + one + ACK) * k;
+			rect(lane1, x, 46, pre1 * k, 60, '#d5d9e4');
+			rect(lane1, x + pre1 * k, 46, one * k, 60, HUES[i % 4]);
+			rect(lane1, x + (pre1 + one) * k, 46, ACK * k, 60, '#d5d9e4');
+		}
+		const top = 166, full = 170, h = full / ru;
+		rect(lane2, X0, top, pre2 * k, full, '#d5d9e4');
+		for (let i = 0; i < ru; i++) rect(lane2, X0 + pre2 * k, top + i * h, par * k, h, i < n ? HUES[i % 4] : '#fff', i < n ? '#fff' : C.line);
+		rect(lane2, X0 + (pre2 + par) * k, top, ack2 * k, full, '#d5d9e4');
+		h1.textContent = `One client at a time: ${t1.toFixed(0)} µs`;
+		h2.textContent = `OFDMA, ${TONES[ru]}-tone units: ${t2.toFixed(0)} µs`;
+		const g = t1 / t2;
+		verdict.textContent = g > 1.05 ? `OFDMA is ${g.toFixed(1)}× faster` : g < 0.95 ? `OFDMA is slower (${g.toFixed(2)}×)` : 'About the same';
+		set(verdict, { fill: g > 1.05 ? C.green : g < 0.95 ? C.red : C.muted });
+		const share = (n * one) / t1;
+		status.textContent = `Grey is overhead: waiting, preambles and acknowledgements. One at a time, data fills ${(share * 100).toFixed(0)}% of the airtime. `
+			+ (n === 1
+				? 'With one client there is nothing to share.'
+				: ru > n
+					? `${ru - n} of the ${ru} units are empty, because ${n} does not match a unit size. A smarter scheduler would give them to somebody.`
+					: share > 0.5
+						? 'The data itself is long, so there is little overhead left to save.'
+						: 'OFDMA pays this overhead once for everybody.');
+		sn.setText(`${n} client${n > 1 ? 's' : ''}`);
+		ss.setText(bytes < 1000 ? `${bytes} bytes each` : `${bytes / 1000} kB each`);
+		set(bt, { 'aria-pressed': String(gap) });
+		bt.classList.toggle('on', gap);
+	}
+	const sn = slider(controls, '', 1, 16, 1, n, (v) => { n = v; draw(); });
+	const ss = slider(controls, '', 0, SIZES.length - 1, 1, si, (v) => { si = v; draw(); });
+	for (const [s, t] of [[sn, 'Number of clients'], [ss, 'Data for each client']] as [typeof sn, string][]) {
+		s.input.setAttribute('aria-label', t);
+		(s.input.previousElementSibling as HTMLElement).style.minWidth = '8.5em';
+	}
+	const bt = button(controls, 'Measured 150 µs gap', () => {
+		gap = !gap;
+		draw();
+	});
+	draw();
+}
+
+// ---------------------------------------------------------------------------
+const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill, twt, beam, wps, color, ofdma };
 
 document.querySelectorAll<HTMLElement>('[data-explainer]').forEach((fig) => {
 	const make = REGISTRY[fig.dataset.explainer ?? ''];
