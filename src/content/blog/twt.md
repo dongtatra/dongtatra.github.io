@@ -1,6 +1,6 @@
 ---
 title: 'Target Wake Time (TWT) in Wi-Fi 6 and Wi-Fi 7'
-description: 'How Target Wake Time works on the air: the TWT element bit by bit, individual, broadcast and restricted TWT, what it saves in real microamps, how Linux implements it, and why long sleep intervals break in practice.'
+description: 'How Target Wake Time works on the air: the TWT element bit by bit, individual, broadcast and restricted TWT, the 802.11 frames decoded byte by byte, what it saves in real microamps, how Linux implements it, and why long sleep intervals break in practice.'
 pubDate: 'December 16 2026'
 heroImage: '../../assets/hero/twt.jpg'
 category: 'Wi-Fi'
@@ -131,38 +131,6 @@ The important detail is that **only Accept creates an agreement**. Alternate and
 
 ---
 
-#### A Request, Byte by Byte
-
----
-
-Here is a station suggesting a 10 s interval with an 8.192 ms wake duration, implicit, announced and trigger-enabled:
-
-```text
-16              Category 22 (S1G)
-06              Action 6 (TWT Setup)
-01              Dialog token
-d8 0f           Element ID 216, length 15
-10              Control: individual, 256 us units, TWT Information frames disabled
-33 20           Request Type 0x2033:
-                  bit 0      = 1    sent by the requester
-                  bits 1-3   = 1    Suggest
-                  bit 4      = 1    trigger-enabled
-                  bit 5      = 1    implicit
-                  bit 6      = 0    announced
-                  bits 7-9   = 0    flow ID
-                  bits 10-14 = 8    exponent
-                  bit 15     = 0    no protection
-00 00 00 00
-00 00 00 00     Target Wake Time: 0, the AP will choose
-20              Wake duration 32 x 256 us = 8.192 ms
-96 98           Mantissa 0x9896 = 39062
-00              TWT channel: unused
-```
-
-This example returns in the Linux section, because the MediaTek `mt7915` driver does not accept it as it stands.
-
----
-
 #### Pausing and Ending an Agreement
 
 ---
@@ -170,6 +138,186 @@ This example returns in the Linux section, because the MediaTek `mt7915` driver 
 A **TWT Information** frame suspends an agreement, or resumes it at a new time, without renegotiation. This is useful for a sensor that suddenly has a firmware image to download. It works only if the peer did not set the *Info Frame Disabled* bit. A **TWT Teardown** frame carries a single octet naming the flow to delete, and bit 7 of that octet deletes all of them.
 
 Inside an SP, the station does not always have to stay for the whole wake duration. The AP can end the SP early, for example with the EOSP bit in a QoS frame, and the station goes back to sleep.
+
+---
+
+### The Messages, Byte by Byte
+
+---
+
+This section follows one agreement from the first Beacon to its end. The station asks for a wake every 10 s, and the AP behaves like the Linux `mt7915` driver, which wants a longer wake duration than the station first offers.
+
+![Messages of a TWT agreement with the time of each frame](../../assets/img/wifi/twt-messages.svg)
+
+| Device | Address | Role |
+|---|---|---|
+| Access point | `02:00:00:00:0a:01` | TWT responder |
+| Station (AID 5) | `02:00:00:00:0c:05` | TWT requester |
+| A second AP | `02:00:00:00:0b:01` | Announces broadcast and restricted TWT |
+
+The viewer shows eleven frames in the layout of a protocol analyser. Choose a frame, then a field: its bytes are marked, and the line below gives the Wireshark field name. You can also click on a byte.
+
+<figure class="explainer" data-explainer="packets" data-frames="twt"></figure>
+
+You can open the same frames in Wireshark: [twt-example.pcap](/captures/twt-example.pcap).
+
+These are **constructed examples, not a recording**. I built them from the field layouts in Wireshark and the Linux kernel, and Wireshark decodes all eleven without an error. The answers in frames 4 and 6 follow the driver code, including the start time. The encrypted data is dummy data, acknowledgements are left out, and so is the frame in which the station first says that it enters power save.
+
+---
+
+#### Frames 1 and 2: Who Can Do TWT?
+
+---
+
+Both sides announce their role twice, in two different elements:
+
+| Where | AP (frame 1) | Station (frame 2) |
+|---|---|---|
+| Extended Capabilities, tenth octet | `40`: bit 78, **responder** | `20`: bit 77, **requester** |
+| HE MAC Capabilities, first octet | `05`: bit 2, **responder** | `03`: bit 1, **requester** |
+
+If the AP's bits are missing, the station should not ask at all. Bit 0 of the HE octet has nothing to do with TWT. It means that the device understands the HE Control field.
+
+In the HE Operation element, *TWT Required* is 0 here, so the station is free to use TWT or not.
+
+---
+
+#### Frame 3: the Request
+
+---
+
+The station suggests a 10 s interval with a wake duration of 8.192 ms:
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `16` | Category | 22 = S1G |
+| `06` | Action | 6 = TWT Setup |
+| `01` | Dialog Token | 1, the answer repeats it |
+| `d8 0f` | Element header | Element ID 216, length 15 |
+| `10` | Control | Individual, 256 µs units, TWT Information frames disabled |
+| `33 20` | **Request Type** | `0x2033`, see the next table |
+| `00 00 00 00 00 00 00 00` | Target Wake Time | 0: no time given |
+| `20` | Wake Duration | 32 × 256 µs = **8.192 ms** |
+| `96 98` | Mantissa | 39062, so 39062 × 2⁸ µs = **9.999872 s** |
+| `00` | TWT Channel | Not used |
+
+The Request Type packs eight fields into two bytes:
+
+| Bits of `0x2033` | Field | Value |
+|---|---|---|
+| 0 | Request | 1 = sent by the requester |
+| 1-3 | Setup Command | 1 = **Suggest** |
+| 4 | Trigger | 1 = trigger-enabled |
+| 5 | Implicit | 1 = implicit |
+| 6 | Flow Type | 0 = announced |
+| 7-9 | Flow ID | 0 |
+| 10-14 | Wake Interval Exponent | 8 |
+| 15 | Protection | 0 |
+
+A detail for strict readers: in the IEEE text, a start time of 0 belongs to the command *Request*, and a *Suggest* names a real time. [10] The wpa_supplicant test command sends 0 unless you give it a time, and `mt7915` ignores the field for both commands.
+
+---
+
+#### Frames 4 to 6: Dictate, Ask Again, Accept
+
+---
+
+Only a few bytes change during the negotiation, and they decide everything:
+
+| Field | 3: Suggest | 4: Dictate | 5: Suggest | 6: Accept |
+|---|---|---|---|---|
+| Dialog Token | `01` | `01` | `02` | `02` |
+| Request Type | `33 20` | `3c 20` | `33 20` | `38 20` |
+| Setup Command | 1 | **6** | 1 | **4** |
+| Wake Duration | `20` (8.192 ms) | **`40`** (16.384 ms) | `40` | `40` |
+| Target Wake Time | 0 | 0 | 0 | **109998592** |
+
+Frame 4 looks complete, but its Target Wake Time is still 0. The station must not sleep yet. Only frame 6 contains a time, `00 72 8e 06 00 00 00 00`.
+
+**When is 109998592?** It is a value of the AP's TSF timer in microseconds, so you need a Beacon to translate it. The Beacon in frame 1 carried the timestamp 102400000:
+
+$$
+109998592 - 102400000 = 7598592 \ \mu s \approx 7.6 \ s
+$$
+
+The first service period therefore starts 7.6 s after frame 1, although the interval is 10 s. The driver does not count from the request. It places the first flow on a whole multiple of the interval, and 109998592 is exactly 11 × 9999872.
+
+The agreement is implicit, so no frame announces the second service period. The station adds one interval and gets 119998464.
+
+---
+
+#### Frames 7 to 9: One Service Period
+
+---
+
+| Frame | Time after the start | What to check |
+|---|---|---|
+| 7, Trigger | 0.1 ms | User Info `05 a0 f6 00 32`: client **5** may answer in RU 53 |
+| 8, QoS Null | 0.16 ms | Frame Control `c8 11`: **Power Management = 1**, "I am awake now, but still in power save" |
+| 9, QoS Data | 0.5 ms | QoS Control `10 00`: **EOSP = 1**, the service period is over |
+
+The agreement is trigger-enabled, so the AP speaks first. Without that bit, the station would send the QoS Null or a PS-Poll on its own. The [OFDMA post](/blog/ofdma/) reads the Trigger frame bit by bit.
+
+The AP has nothing more to send, so it sets EOSP and the station can sleep after about half a millisecond. The 16.384 ms in the agreement are an upper limit here, not a cost. If you never see EOSP in your capture, the station stays awake for the whole time, and that costs battery.
+
+---
+
+#### Frame 10: Teardown
+
+---
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `16` | Category | 22 = S1G |
+| `07` | Action | 7 = TWT Teardown |
+| `00` | TWT Flow | Bits 0-2: flow 0. Bits 5-6: individual. Bit 7 would end **all** agreements |
+
+There is no answer except the normal acknowledgement. The frame is only three bytes long and not encrypted, which is why the forged teardown in the Security section is so easy.
+
+---
+
+#### Frame 11: Broadcast and Restricted TWT
+
+---
+
+This Beacon comes from another AP. A mac80211 AP would not send it, because it does not support broadcast TWT.
+
+![Layout of the broadcast TWT element with the restricted TWT traffic information](../../assets/img/wifi/twt-broadcast.svg)
+
+One element carries two schedules. The Control byte `08` says "broadcast TWT in Beacons".
+
+| Field | Schedule 1: ordinary | Schedule 2: restricted |
+|---|---|---|
+| Request Type | `18 28` | `38 2a` |
+| Last Parameter Set | 0, another one follows | 1, this is the end |
+| Broadcast TWT Recommendation | 0 | **4 = restricted TWT** [11] |
+| Target Wake Time | `2a a1` = 41258 | `25 a1` = 41253 |
+| Wake Duration | `20` = 8.192 ms | `10` = 4.096 ms |
+| Wake Interval | 100 × 2¹⁰ µs = 102.4 ms | 20 × 2¹⁰ µs = **20.48 ms** |
+| Broadcast TWT Info | `08 ff`: ID 1 | `13 ff`: ID 2, traffic info follows |
+| Traffic Info | None | `03 c0 c0`: **TIDs 6 and 7**, downlink and uplink |
+
+**The short start time.** Two bytes hold only bits 10 to 25 of the TSF, so the unit is 1024 µs. The timestamp of this Beacon is 512000000. Divided by 1024 and cut to 16 bits, it becomes 41248. Schedule 1 starts 10 units later (10.24 ms after the Beacon) and schedule 2 starts 5 units later (5.12 ms).
+
+**Persistence** is `ff` in both. This value means that the schedule stays until the AP ends it. A smaller number would be the count of Beacon intervals, minus one. [10]
+
+**Schedule Info** is 1 in the restricted set. I could not confirm the meaning of its values from a source that I can cite, so I leave it as a number.
+
+An old station that does not know the value 4 may take schedule 2 for an ordinary broadcast TWT.
+
+---
+
+#### Reading Order for a TWT Problem
+
+---
+
+1. **Capabilities:** are bit 78 in the Beacon and bit 77 in the Association Request set?
+2. **Last setup frame:** is the command 4 (Accept)? With 5, 6 or 7 there is no agreement.
+3. **Accepted values:** compare them with the request. The AP may have changed the start time and the flow ID.
+4. **Start time:** subtract the timestamp of a nearby Beacon. Does the station really appear at that moment?
+5. **Inside the service period:** does the station answer the Trigger, or say that it is awake? Retries at the start mean that it is late.
+6. **End:** is there an EOSP? If not, the station is awake for the whole duration.
+7. **Teardown:** who sent it, and did the other side stop too?
 
 ---
 
@@ -380,6 +528,8 @@ TWT setup happens in the clear with ordinary S1G frames, so a monitor-mode captu
 |---|---|
 | All TWT Action frames | `wlan.fixed.category_code == 22 && wlan.s1g.action in {6, 7, 11}` |
 | AP answers that are not Accept | `wlan.twt.requester == 0 && wlan.twt.setup_cmd != 4` |
+| Restricted TWT schedules | `wlan.twt.broadcast_twt_recommendation == 4` |
+| End of a service period | `wlan.qos.eosp == 1` |
 | Broadcast schedules in Beacons | `wlan.fc.type_subtype == 0x08 && wlan.tag.number == 216` |
 | APs that can be a TWT responder | `wlan.ext_tag.he_mac_cap.twt_rsp_support == 1` |
 | APs that require TWT | `wlan.ext_tag.he_operation.twt_required == 1` |
@@ -438,4 +588,6 @@ TWT setup happens in the clear with ordinary S1G frames, so a monitor-mode captu
 [6] NXP, AN14111 "Target Wake Time (TWT) on NXP Platforms with FreeRTOS," Rev. 3.0, August 2026. https://nxp.com/docs/en/application-note/AN14111.pdf \
 [7] hostapd / wpa_supplicant source (snapshot 2026-12-16): `hostapd/hostapd.conf`, `src/ap/wpa_auth.c`, `wpa_supplicant/twt.c`. https://w1.fi/cgit/hostap/ \
 [8] Espressif, ESP-IDF `esp_wifi_he.h` and the iTWT example. https://github.com/espressif/esp-idf/tree/master/examples/wifi/itwt \
-[9] Zephyr Project, Wi-Fi shell. https://github.com/zephyrproject-rtos/zephyr/blob/main/subsys/net/l2/wifi/wifi_shell.c
+[9] Zephyr Project, Wi-Fi shell. https://github.com/zephyrproject-rtos/zephyr/blob/main/subsys/net/l2/wifi/wifi_shell.c \
+[10] IEEE 802.11 editors, draft editing instructions for clause 9.4.2.199 "TWT element" (802.11ax). https://www.ieee802.org/11/email/stds-802-11-editors/pdfWfrAqBDNQm.pdf \
+[11] US patent 12,382,386 B2, which quotes the 802.11be table for the Broadcast TWT Recommendation field. https://patents.google.com/patent/US12382386B2/en

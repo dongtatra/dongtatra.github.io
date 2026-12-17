@@ -1352,6 +1352,7 @@ const FRAME_SETS: Record<string, { title: string; load: () => Promise<{ frames: 
 	mlo: { title: 'The connection, frame by frame', load: () => import('./mlo-frames') },
 	'bss-color': { title: 'A color collision, frame by frame', load: () => import('./bss-color-frames') },
 	ofdma: { title: 'An OFDMA round, frame by frame', load: () => import('./ofdma-frames') },
+	twt: { title: 'A TWT agreement, frame by frame', load: () => import('./twt-frames') },
 };
 // The post picks a set with data-frames="…"; the default is the MLO one.
 async function packets(fig: HTMLElement) {
@@ -1377,7 +1378,7 @@ async function packets(fig: HTMLElement) {
 	const hex = div('pk-hex', 'Bytes', panes);
 	fig.appendChild(status);
 
-	const OPEN = /^(Tagged|Radiotap Header .*(26|28|40)|HE (information|Data [345]|Control)|HE-MU info|IEEE 802\.11 (Trigger|Block|QoS Null)|Common Info|User Info: client|Client \d|Ext Tag: (Multi|TID|HE Op|BSS Color|Spatial)|BSS Color Information|SR Control|New BSS Color Info|Tag: (Reduced|Event)|BSS Color Bitmap|Per-STA|STA Info \(|STA Profile|Fixed|802\.1X|Key Data \(|MLO|MAC Address KDE|EML Control|EMLSR Link)/;
+	const OPEN = /^(Tagged|Tag: (Target Wake|Extended Cap)|Octet 10|HE MAC|Request Type|Parameter set|Broadcast TWT Info|Restricted TWT Traffic|TWT Flow|Frame Control: c811|QoS Control|Radiotap Header .*(26|28|40)|HE (information|Data [345]|Control)|HE-MU info|IEEE 802\.11 (Trigger|Block|QoS Null)|Common Info|User Info: client|Client \d|Ext Tag: (Multi|TID|HE Op|BSS Color|Spatial)|BSS Color Information|SR Control|New BSS Color Info|Tag: (Reduced|Event)|BSS Color Bitmap|Per-STA|STA Info \(|STA Profile|Fixed|802\.1X|Key Data \(|MLO|MAC Address KDE|EML Control|EMLSR Link)/;
 	const narrow = matchMedia('(max-width: 640px)');
 	let cur = 0, rows: Row[] = [], bytes: HTMLElement[] = [], chars: HTMLElement[] = [], sel: Row | undefined;
 
