@@ -666,3 +666,161 @@ hr {
 .explainer-fallback {
 	display: none;
 }
+
+/* Packet viewer: frame list, field tree, bytes */
+.explainer:empty {
+	display: none;
+}
+.pk-list {
+	overflow-x: auto;
+	border-bottom: 1px solid #d9dde6;
+}
+.pk-row,
+.explainer button.pk-row {
+	display: grid;
+	grid-template-columns: 2.2rem 8.6rem 8.6rem 3.6rem minmax(22rem, 1fr);
+	gap: 0.7rem;
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 50rem;
+	padding: 0.28rem 1.1rem;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+	font-size: 0.75rem;
+	font-weight: 400;
+	line-height: 1.5;
+	text-align: left;
+	white-space: nowrap;
+}
+.pk-row.pk-headrow {
+	border-bottom: 1px solid #e6e9f0;
+	background: #f4f5f8;
+	font-family: var(--font-sans);
+	font-weight: 600;
+	color: #555;
+}
+.explainer button.pk-row:hover:not(.on),
+.explainer button.pk-node:hover:not(.on) {
+	background: #f0f2f6;
+}
+.explainer button.pk-row.on,
+.explainer button.pk-node.on {
+	background: #222;
+	color: #fff;
+}
+.explainer button.pk-row:focus-visible,
+.explainer button.pk-node:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+/* Byte columns of the decode tables below the viewer */
+.pk ~ table td:first-child code {
+	white-space: nowrap;
+}
+.pk-panes {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+.pk-tree,
+.pk-hex {
+	box-sizing: border-box;
+	height: 25rem;
+	overflow: auto;
+	padding: 0.5rem 0;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+	font-size: 0.75rem;
+	line-height: 1.6;
+}
+.pk-hex {
+	padding: 0.5rem 1rem;
+	border-left: 1px solid #d9dde6;
+	background: #fafbfd;
+	white-space: pre;
+}
+.explainer button.pk-node {
+	display: block;
+	width: 100%;
+	padding: 0.1rem 0.6rem;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+	font-size: 0.75rem;
+	font-weight: 400;
+	line-height: 1.5;
+	text-align: left;
+	text-indent: -1.1em;
+	white-space: pre-wrap;
+}
+.pk-node::before {
+	content: '';
+	display: inline-block;
+	width: 1.1em;
+	text-indent: 0;
+}
+.pk-node[aria-expanded='false']::before {
+	content: '▸';
+}
+.pk-node[aria-expanded='true']::before {
+	content: '▾';
+}
+.pk-off {
+	margin-right: 0.9em;
+	color: #8a90a0;
+	user-select: none;
+}
+.pk-bytes span {
+	padding: 0.1em 0.28em;
+	cursor: pointer;
+}
+.pk-bytes span:nth-child(8) {
+	margin-right: 0.5em;
+}
+.pk-text {
+	margin-left: 0.7em;
+	color: #667;
+}
+.pk-text span {
+	cursor: pointer;
+}
+.pk-hex .near {
+	background: #e3e7ee;
+}
+.pk-hex .on {
+	background: #222;
+	color: #fff;
+}
+.pk .explainer-status code {
+	overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+	.pk-panes {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.pk-tree {
+		height: 20rem;
+	}
+	.pk-hex {
+		height: 12rem;
+		border-top: 1px solid #d9dde6;
+		border-left: 0;
+	}
+}
+@media (max-width: 640px) {
+	.pk-text,
+	.pk-row span:nth-child(4) {
+		display: none;
+	}
+	.pk-row,
+	.explainer button.pk-row {
+		grid-template-columns: 1.6rem minmax(0, 1fr);
+		min-width: 0;
+		white-space: normal;
+	}
+	.pk-row span:nth-child(2),
+	.pk-row span:nth-child(3) {
+		display: none;
+	}
+}

@@ -1231,7 +1231,276 @@ function ofdma(fig: HTMLElement) {
 }
 
 // ---------------------------------------------------------------------------
-const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill, twt, beam, wps, color, ofdma };
+// 10. MLO: one link, EMLSR and STR on two links that other networks also use
+// ---------------------------------------------------------------------------
+function mlo(fig: HTMLElement) {
+	const W = 900, H = 400, X0 = 120, TW = 756, SHOW = 40, LONG = 60000, BUSY = 3, SWITCH = 0.096;
+	const { controls, svg, status } = shell(fig, 'Two links, three kinds of client', W, H, 'Timelines of two busy links and the airtime used by a single link, EMLSR or STR client');
+	type Mode = 'one' | 'emlsr' | 'str';
+	const NAMES: Record<Mode, string> = { one: 'One link', emlsr: 'EMLSR', str: 'STR' };
+	let mode: Mode = 'emlsr', b1 = 0.5, b2 = 0.3, speed = 0.5;
+
+	// Busy and free periods of another network, always the same for the same setting.
+	const line = (busyShare: number, seed: number) => {
+		let s = seed;
+		const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) + 0.5) / 4294967296;
+		const ex = (m: number) => -m * Math.log(rnd());
+		const out: [number, number, boolean][] = [];
+		if (busyShare <= 0) return [[0, LONG, false]] as typeof out;
+		let t = 0, busy = rnd() < busyShare;
+		while (t < LONG) {
+			const d = busy ? ex(BUSY) : ex((BUSY * (1 - busyShare)) / busyShare);
+			out.push([t, Math.min(LONG, t + d), busy]);
+			t += d;
+			busy = !busy;
+		}
+		return out;
+	};
+
+	const lab = (y: number, text: string, sub: string) => {
+		el('text', { x: X0 - 12, y, 'text-anchor': 'end', 'font-size': 16, 'font-weight': 600, fill: C.ink }, svg, text);
+		el('text', { x: X0 - 12, y: y + 18, 'text-anchor': 'end', 'font-size': 13, fill: C.muted }, svg, sub);
+	};
+	lab(48, '6 GHz', 'link 1');
+	lab(114, '5 GHz', 'link 2');
+	const lanes = el('g', {}, svg);
+	el('text', { x: X0, y: 172, 'font-size': 14, fill: C.muted }, svg, 'Grey: other networks. Color: this client. 40 ms shown.');
+	const rows = (['one', 'emlsr', 'str'] as Mode[]).map((m, i) => {
+		const y = 204 + i * 60;
+		el('text', { x: X0 - 12, y: y + 24, 'text-anchor': 'end', 'font-size': 16, 'font-weight': 600, fill: C.ink }, svg, NAMES[m]);
+		el('rect', { x: X0, y, width: 470, height: 36, rx: 4, fill: '#f1f3f8' }, svg);
+		return {
+			m,
+			bar: el('rect', { x: X0, y, height: 36, rx: 4 }, svg),
+			t: el('text', { x: X0 + 484, y: y + 24, 'font-size': 16, 'font-weight': 700, fill: C.ink }, svg),
+		};
+	});
+	const modeButtons = (['one', 'emlsr', 'str'] as Mode[]).map((m) => ({
+		m,
+		b: button(controls, NAMES[m], () => { mode = m; draw(); }),
+	}));
+
+	function draw() {
+		const A = line(b1, 11), B = line(b2, 97);
+		lanes.replaceChildren();
+		const px = (t: number) => X0 + (t / SHOW) * TW;
+		const block = (y: number, a: number, b: number, fill: string) => {
+			if (a < SHOW && b > a) el('rect', { x: px(a), y, width: Math.max(0.6, px(Math.min(b, SHOW)) - px(a)), height: 46, fill }, lanes);
+		};
+		for (const [k, L] of [A, B].entries()) {
+			const y = 30 + k * 66;
+			el('rect', { x: X0, y, width: TW, height: 46, fill: '#f7f8fb', stroke: C.line }, lanes);
+			for (const [a, b, busy] of L) if (busy) block(y, a, b, '#c3c8d6');
+		}
+		// Walk through both timelines, one constant stretch at a time.
+		let i = 0, j = 0, t = 0, radio = 1, one = 0, em = 0, st = 0, wait1 = 0, wait2 = 0;
+		while (t < LONG && i < A.length && j < B.length) {
+			const end = Math.min(A[i][1], B[j][1]), d = end - t, f1 = !A[i][2], f2 = !B[j][2];
+			if (f1) { one += d; st += d; }
+			if (f2) st += d * speed;
+			const want = f1 ? 1 : f2 ? 2 : 0;
+			let from = t;
+			if (want && want !== radio) { from = Math.min(end, t + SWITCH); radio = want; }
+			if (want) em += (end - from) * (want === 1 ? 1 : speed);
+			if (!f1) {
+				const w = A[i][1] - t;
+				wait1 += d * (w - d / 2);
+				if (!f2) wait2 += (d * d) / 2;
+			}
+			if (f1 && (mode !== 'emlsr' || want === 1)) block(30, mode === 'emlsr' ? from : t, end, C.blue);
+			if (f2 && (mode === 'str' || (mode === 'emlsr' && want === 2))) block(96, mode === 'emlsr' ? from : t, end, C.purple);
+			t = end;
+			if (A[i][1] <= t) i++;
+			if (B[j][1] <= t) j++;
+		}
+		const val: Record<Mode, number> = { one: one / LONG, emlsr: em / LONG, str: st / LONG };
+		const w1 = wait1 / LONG, w2 = wait2 / LONG;
+		for (const r of rows) {
+			set(r.bar, { width: (val[r.m] / 2) * 470, fill: r.m === mode ? C.accent : '#aab1c4' });
+			r.t.textContent = `${(val[r.m] * 100).toFixed(0)}%  ·  wait ${(r.m === 'one' ? w1 : w2).toFixed(1)} ms`;
+		}
+		for (const x of modeButtons) {
+			x.b.classList.toggle('on', x.m === mode);
+			x.b.setAttribute('aria-pressed', String(x.m === mode));
+		}
+		const g = val.emlsr / val.one, h = val.str / val.one;
+		status.textContent = `Throughput is relative to link 1 without neighbors. ${mode === 'one'
+			? `The client ignores link 2, so it waits ${w1.toFixed(1)} ms on average when link 1 is taken.`
+			: mode === 'emlsr'
+				? `EMLSR gives ${g.toFixed(2)}× the throughput of one link. It uses link 2 only while link 1 is busy${g < 1.1 ? ', so there is little to gain here' : ''}.`
+				: `STR gives ${h.toFixed(2)}× the throughput of one link, because both radios work at the same time. EMLSR reaches ${g.toFixed(2)}×.`}`;
+		s1.setText(`Link 1 busy ${(b1 * 100).toFixed(0)}%`);
+		s2.setText(`Link 2 busy ${(b2 * 100).toFixed(0)}%`);
+		s3.setText(`Link 2 speed ${(speed * 100).toFixed(0)}%`);
+	}
+	const s1 = slider(controls, '', 0, 90, 5, b1 * 100, (v) => { b1 = v / 100; draw(); });
+	const s2 = slider(controls, '', 0, 90, 5, b2 * 100, (v) => { b2 = v / 100; draw(); });
+	const s3 = slider(controls, '', 25, 100, 25, speed * 100, (v) => { speed = v / 100; draw(); });
+	for (const [s, t] of [[s1, 'Time that link 1 is busy'], [s2, 'Time that link 2 is busy'], [s3, 'Speed of link 2 compared with link 1']] as [typeof s1, string][]) {
+		s.input.setAttribute('aria-label', t);
+		(s.input.previousElementSibling as HTMLElement).style.minWidth = '9.5em';
+	}
+	draw();
+}
+
+// ---------------------------------------------------------------------------
+// 11. Packet viewer: packet list, field tree and bytes, linked to each other
+// ---------------------------------------------------------------------------
+async function packets(fig: HTMLElement) {
+	const { frames } = await import('./mlo-frames');
+	type Node = (typeof frames)[number]['tree'][number];
+	type Row = { node: Node; btn: HTMLButtonElement; kids?: HTMLElement; parent?: Row };
+	const div = (cls: string, label: string, parent: HTMLElement = fig) => {
+		const d = document.createElement('div');
+		d.className = cls;
+		d.setAttribute('role', 'group');
+		d.setAttribute('aria-label', label);
+		parent.appendChild(d);
+		return d;
+	};
+	const { controls, svg, status } = shell(fig, 'The connection, frame by frame', 1, 1, '');
+	svg.remove();
+	fig.classList.add('pk');
+	const list = div('pk-list', 'Frames');
+	const panes = div('pk-panes', 'Selected frame');
+	const tree = div('pk-tree', 'Fields', panes);
+	const hex = div('pk-hex', 'Bytes', panes);
+	fig.appendChild(status);
+
+	const OPEN = /^(Tagged|Ext Tag: (Multi|TID)|Tag: Reduced|Common Info \(|Per-STA|STA Info \(|STA Profile|Fixed|802\.1X|Key Data \(|MLO|MAC Address KDE|EML Control|EMLSR Link)/;
+	const narrow = matchMedia('(max-width: 640px)');
+	let cur = 0, rows: Row[] = [], bytes: HTMLElement[] = [], chars: HTMLElement[] = [], sel: Row | undefined;
+
+	const head = document.createElement('div');
+	head.className = 'pk-row pk-headrow';
+	for (const h of ['No.', 'Source', 'Destination', 'Length', 'Info']) head.appendChild(document.createElement('span')).textContent = h;
+	list.appendChild(head);
+	const items = frames.map((f, i) => {
+		const b = button(list, '', () => show(i));
+		b.className = 'pk-row';
+		for (const v of [i + 1, f.src, f.dst, f.hex.length / 2, f.info]) b.appendChild(document.createElement('span')).textContent = String(v);
+		return b;
+	});
+
+	function open(r: Row, on: boolean) {
+		if (!r.kids) return;
+		r.kids.hidden = !on;
+		r.btn.setAttribute('aria-expanded', String(on));
+	}
+	function add(node: Node, parent: HTMLElement, depth: number, up?: Row) {
+		const btn = button(parent, node[0], () => {
+			if (r.kids && (sel === r || r.kids.hidden)) open(r, !!r.kids.hidden);
+			select(r);
+		});
+		btn.className = 'pk-node';
+		btn.style.paddingLeft = `${1.3 + depth * 1.05}rem`;
+		const r: Row = { node, btn, parent: up };
+		rows.push(r);
+		if (node[4]) {
+			r.kids = document.createElement('div');
+			parent.appendChild(r.kids);
+			for (const k of node[4]) add(k, r.kids, depth + 1, r);
+			open(r, OPEN.test(node[0]));
+		}
+	}
+	function select(r: Row) {
+		sel?.btn.classList.remove('on');
+		sel = r;
+		r.btn.classList.add('on');
+		for (let p = r.parent; p; p = p.parent) open(p, true);
+		const [label, off, len, filter] = r.node;
+		const up = r.parent?.node;
+		bytes.forEach((b, i) => {
+			const on = i >= off && i < off + len;
+			const near = !!up && i >= up[1] && i < up[1] + up[2];
+			for (const e of [b, chars[i]]) {
+				e.classList.toggle('on', on);
+				e.classList.toggle('near', near && !on);
+			}
+		});
+		status.textContent = '';
+		const strong = document.createElement('strong');
+		strong.textContent = label.replace(/^[.01 ]+ = /, '');
+		status.append(strong, document.createElement('br'), `Offset ${off}, ${len} byte${len === 1 ? '' : 's'}`);
+		if (filter) {
+			const code = document.createElement('code');
+			code.textContent = filter;
+			status.append(' · Wireshark field ', code);
+		}
+		// scroll inside the panes only, never the page
+		const into = (pane: HTMLElement, e: HTMLElement) => {
+			const a = pane.getBoundingClientRect(), b = e.getBoundingClientRect();
+			if (b.top < a.top || b.bottom > a.bottom) pane.scrollTop += b.top - a.top - a.height / 3;
+		};
+		into(tree, r.btn);
+		if (bytes[off]) into(hex, bytes[off]);
+	}
+	function pick(i: number) {
+		// deepest field that holds byte i; bit lines share the bytes of their field
+		let best: Row | undefined;
+		for (const r of rows) {
+			const [, off, len] = r.node;
+			if (i >= off && i < off + len && (!best || len < best.node[2])) best = r;
+		}
+		if (best) select(best);
+	}
+	function drawBytes() {
+		const per = narrow.matches ? 8 : 16;
+		const h = frames[cur].hex;
+		hex.textContent = '';
+		bytes = [];
+		chars = [];
+		for (let o = 0; o < h.length / 2; o += per) {
+			const line = hex.appendChild(document.createElement('div'));
+			const at = line.appendChild(document.createElement('span'));
+			at.className = 'pk-off';
+			at.textContent = o.toString(16).padStart(4, '0');
+			const left = line.appendChild(document.createElement('span'));
+			left.className = 'pk-bytes';
+			const right = line.appendChild(document.createElement('span'));
+			right.className = 'pk-text';
+			for (let i = o; i < o + per; i++) {
+				const v = h.slice(i * 2, i * 2 + 2);
+				const b = left.appendChild(document.createElement('span'));
+				b.textContent = v || '  ';
+				if (!v) continue;
+				const n = parseInt(v, 16);
+				const c = right.appendChild(document.createElement('span'));
+				c.textContent = n > 32 && n < 127 ? String.fromCharCode(n) : '·';
+				for (const e of [b, c]) e.addEventListener('click', () => pick(i));
+				bytes.push(b);
+				chars.push(c);
+			}
+		}
+	}
+	function show(i: number) {
+		cur = i;
+		items.forEach((b, k) => {
+			b.classList.toggle('on', k === i);
+			b.setAttribute('aria-pressed', String(k === i));
+		});
+		tree.textContent = '';
+		tree.scrollTop = 0;
+		rows = [];
+		sel = undefined;
+		for (const n of frames[i].tree) add(n, tree, 0);
+		drawBytes();
+		select(rows.find((r) => /^(Ext Tag: (Multi|TID)|Key Data \(|EML Control)/.test(r.node[0])) ?? rows[0]);
+	}
+	button(controls, 'Expand all', () => rows.forEach((r) => open(r, true)));
+	button(controls, 'Collapse all', () => {
+		rows.forEach((r) => open(r, false));
+		select(rows[0]);
+	});
+	narrow.addEventListener('change', () => {
+		drawBytes();
+		if (sel) select(sel);
+	});
+	show(0);
+}
+
+// ---------------------------------------------------------------------------
+const REGISTRY: Record<string, (fig: HTMLElement) => void> = { channel, huffman, hamming, waterfill, twt, beam, wps, color, ofdma, mlo, packets };
 
 document.querySelectorAll<HTMLElement>('[data-explainer]').forEach((fig) => {
 	const make = REGISTRY[fig.dataset.explainer ?? ''];
