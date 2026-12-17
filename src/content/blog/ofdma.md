@@ -1,6 +1,6 @@
 ---
 title: 'OFDMA in Wi-Fi: How It Works and When It Helps'
-description: 'OFDMA in Wi-Fi 6 and Wi-Fi 7 explained: resource units, downlink and uplink, Trigger frames, buffer reports, MU EDCA, random access, when it is faster and when it is slower, measurements on real access points, Linux driver counters, capture filters and troubleshooting.'
+description: 'OFDMA in Wi-Fi 6 and Wi-Fi 7 explained: resource units, downlink and uplink, Trigger frames, buffer reports, MU EDCA, random access, the 802.11 frames decoded byte by byte, when it is faster and when it is slower, measurements on real access points, Linux driver counters, capture filters and troubleshooting.'
 pubDate: 'December 17 2026'
 heroImage: '../../assets/hero/ofdma.jpg'
 category: 'Wi-Fi'
@@ -105,15 +105,14 @@ In uplink, the transmitters are different devices. They do not know about each o
 
 Each client gets 5 bytes of *User Info*, followed by a part that depends on the trigger type. [5] A calculated example:
 
-```text
-05 a0 f6 00 32
-AID12            5        client number 5
-RU Allocation    53       the first 106-tone unit
-FEC              1        LDPC
-MCS              7
-Streams          1        starting at stream 1
-Target RSSI      50       -110 + 50 = -60 dBm at the AP
-```
+| Field in `05 a0 f6 00 32` | Value | Meaning |
+|---|---|---|
+| AID12 | 5 | Client number 5 |
+| RU Allocation | 53 | The first 106-tone unit |
+| FEC | 1 | LDPC |
+| MCS | 7 | |
+| Spatial Streams | 1 | Starting at stream 1 |
+| UL Target RSSI | 50 | −110 + 50 = **−60 dBm** at the AP |
 
 The last field is important. Each client must **choose its power** so that its signal arrives at the level the AP asked for. Otherwise the client next to the AP would drown the distant one in the neighbouring RU. Clients must also correct their clock against the Trigger frame, because a frequency error would move their tones into somebody else's RU.
 
@@ -174,6 +173,207 @@ This is OpenWrt's setting for normal traffic (best effort): [4]
 Here is a trap. If the AP triggers a client once and then forgets it, that client is handicapped for two seconds. It looks like a random lag in the uplink. With an AIFSN of 0, the client may not compete at all until the timer ends.
 
 A client can also refuse. With an **Operating Mode** field, it can tell the AP "do not trigger me", and some do this to save power or when Bluetooth needs the antenna.
+
+---
+
+### The Messages, Byte by Byte
+
+---
+
+This section follows one OFDMA round: an AP sends data to four clients, then collects data from them. The channel is 40 MHz wide and divided into four units of 106 tones.
+
+![Messages of one OFDMA round with four clients](../../assets/img/wifi/of-messages.svg)
+
+| Client (AID) | RU | Uplink MCS | Target level at the AP |
+|---|---|---|---|
+| 5 | 53 | 7 | −60 dBm |
+| 6 | 54 | 7 | −60 dBm |
+| 7 | 55 | 4 | −65 dBm |
+| 8 | 56 | 2 | −70 dBm |
+
+The viewer shows nine frames in the layout of a protocol analyser. Choose a frame, then a field: its bytes are marked, and the line below gives the Wireshark field name. You can also click on a byte.
+
+<figure class="explainer" data-explainer="packets" data-frames="ofdma"></figure>
+
+You can open the same frames in Wireshark: [ofdma-example.pcap](/captures/ofdma-example.pcap).
+
+These are **constructed examples, not a recording**. I built them from the field layouts in Wireshark, hostapd and the Linux kernel, and Wireshark decodes all nine without an error. The encrypted data is dummy data, and elements that have nothing to do with OFDMA are left out. As with a real capture card, you see only *one* client in frames 2, 5 and 7, although four are active.
+
+---
+
+#### The Trigger Frame
+
+---
+
+![Layout of the Trigger frame and the buffer status report](../../assets/img/wifi/of-trigger.svg)
+
+A Trigger frame is a control frame. It is sent in the old 802.11a format, so every device can decode it and knows how long the channel will be busy.
+
+---
+
+#### Frame 1: the Beacon Sets the MU EDCA Rules
+
+---
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `ff 0e 26` | Element header | MU EDCA Parameter Set (38), 14 bytes |
+| `00` | QoS Info | Version 0 of the values |
+| `08 a9 ff` | **Best effort** | AIFSN 8, backoff from 511 to 1023 slots, timer 255 |
+| `2f a9 ff` | Background | AIFSN 15, the same backoff, timer 255 |
+| `45 75 ff` | Video | AIFSN 5, backoff from 31 to 127 slots, timer 255 |
+| `65 75 ff` | Voice | The same as video, timer 255 |
+
+These are OpenWrt's default values. [4] The second byte holds two exponents: in `a9`, the 9 is the minimum (2⁹ − 1 = 511) and the `a` is the maximum (2¹⁰ − 1 = 1023).
+
+---
+
+#### Frame 2: Downlink Data, and the Map
+
+---
+
+The map of the channel is in HE-SIG-B, in the physical header. The capture card copies it into the **radiotap header**, in front of the frame:
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `36 44` | HE Data 1 | Format 2 = **HE MU**, so it is a multi-user frame |
+| `50 00` | HE Data 4 | The card followed the client with STA-ID **5** |
+| `06 00` | HE Data 5 | This client had a **106-tone** unit |
+| `60 00 00 00` | RUs, channel 1 | 96: two 106-tone units, one client in each |
+| `60 00 00 00` | RUs, channel 2 | 96: the same in the second 20 MHz |
+
+The number 96 is a code for "106 + 106 tones". [7] Two units in each of two 20 MHz parts make four clients. This is how you can see *how many* clients were served, although the card decoded only one.
+
+---
+
+#### Frame 3: MU-BAR, "Send Your Block Acks"
+
+---
+
+Four clients cannot acknowledge one after the other without losing the time that OFDMA saved. So the AP sends a Trigger frame of type 2. Each client gets its User Info and four more bytes:
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `05 a0 76 00 32` | User Info | Client 5, RU 53, MCS 3, target −60 dBm |
+| `04 00` | BAR Control | Compressed Block Ack |
+| `40 06` | Starting Sequence | Answer for frames from number **100** |
+
+Some APs use another way: they put the trigger information into the data frames, and then no MU-BAR appears in the capture.
+
+---
+
+#### Frames 4 and 5: Question and Answer
+
+---
+
+Frame 4 is a **BSRP** Trigger. Client 5 answers in its RU with an empty data frame (QoS Null). The answer is in the 4 bytes of the HE Control field, `4f 40 0c 0c`:
+
+| Bits | Field | Value |
+|---|---|---|
+| 0-1 | Variant | 3 = HE |
+| 2-5 | Control ID | 3 = Buffer Status Report |
+| 6-9 | ACI Bitmap | 1 = only best effort has data |
+| 14-15 | Scaling Factor | 1 = units of 256 bytes |
+| 16-23 | Queue Size High | 12 × 256 = **3072 bytes** in the most important queue |
+| 24-31 | Queue Size All | 12 × 256 = **3072 bytes** in all queues |
+
+The units can be 16, 256, 2048 or 32768 bytes. With the largest unit, the report is very rough: the AP cannot see the difference between 1 and 32 kB.
+
+---
+
+#### Frame 6: the Basic Trigger
+
+---
+
+The common part is the same for everybody:
+
+| Bits of `30 2e 26 b0 e2 ff df 7f` | Field | Value |
+|---|---|---|
+| 0-3 | Trigger Type | 0 = Basic |
+| 4-15 | UL Length | **739** |
+| 17 | CS Required | 1: clients must check that the channel is free |
+| 18-19 | UL BW | 1 = 40 MHz |
+| 20-21 | GI and LTF Type | 2 = long guard interval, 3.2 µs |
+| 28-33 | AP Tx Power | 43 − 20 = **23 dBm** |
+| 37-52 | UL Spatial Reuse | All ones: neighbours must not [reuse](/blog/bss-color/) this time |
+
+**How long is 739?** The number is not a size in bytes. It describes a time:
+
+$$
+T = 20 + \frac{739 + 5}{3} \times 4 = 1012 \ \mu s
+$$
+
+All four clients must fill exactly this time. What fits into it depends on the MCS:
+
+| Client | MCS in 106 tones | Fits into 1012 µs |
+|---|---|---|
+| 5 and 6 | 7 | About 3.7 kB |
+| 7 | 4 | About 2.2 kB |
+| 8 | 2 | About 1.1 kB |
+
+Client 5 reported 3072 bytes, so its data fits. A client with less data adds padding.
+
+**How does a client choose its power?** The AP says that it transmits with 23 dBm. If client 5 receives the Trigger at −45 dBm, the signal loses 68 dB on the way. To arrive at −60 dBm, the client must send with −60 + 68 = **8 dBm**.
+
+If that result is more than the client can transmit, it arrives too weak. This is the normal reason for a slow client at the cell edge.
+
+The frame ends with **padding**, which begins with the impossible client number 4095 (`ff ff`). It carries no information. It only gives the clients time to prepare, because they must answer after 16 µs.
+
+---
+
+#### Frame 7: the Triggered Data
+
+---
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `37 7c` | HE Data 1 | Format 3 = **HE TB**, trigger-based |
+| `aa 07` | HE Data 3 | Color 42, **uplink**, MCS 7 |
+| `26 00` | HE Data 5 | 106-tone unit, guard interval 3.2 µs |
+
+Compare these values with the User Info in frame 6. The client had no choice: unit, MCS and guard interval are the ones that the AP ordered.
+
+A frame with format 3 is the **proof of uplink OFDMA or uplink MU-MIMO**. A client never sends it without a Trigger.
+
+---
+
+#### Frame 8: One Answer for All
+
+---
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `16 00` | Block Ack Control | Type 11 = **Multi-STA** |
+| `05 00 40 1f 03 00 00 00 00 00 00 00` | Client 5 | From number 500: `03` = 500 and 501 received |
+| `06 00 40 33 03 00 00 00 00 00 00 00` | Client 6 | From number 820: `03` = 820 and 821 received |
+| `07 00 d0 04 01 00 00 00 00 00 00 00` | Client 7 | From number 77: `01` = 77 received, **78 is missing** |
+
+Each client has 2 bytes for its number and traffic type, 2 bytes for the first sequence number, and a bitmap. Read the bitmap as in [Block Ack](/blog/blockack/).
+
+**Client 8 is not in the list.** In this example, the AP received nothing from it. If this happens again and again to the same client, compare its target level and MCS in the Trigger frames.
+
+---
+
+#### Frame 9: a Client Says No
+
+---
+
+The HE Control field can also carry the **Operating Mode**. In `47 1a 00 00`, the Control ID is 1, and *UL MU Disable* is 1. From now on, the AP must not trigger client 5. The client sends its data in the normal way, one at a time.
+
+This small frame is easy to miss, and it explains many cases of "uplink OFDMA does not work with this phone".
+
+---
+
+#### Reading Order for an OFDMA Problem
+
+---
+
+1. **Trigger frames:** are there any of type 0? If not, the AP does not use uplink OFDMA at all.
+2. **User Info:** how many clients are in each Trigger? With only one, there is no gain.
+3. **Answer:** is there an HE TB frame 16 µs after the Trigger? If it is missing, the client did not hear the Trigger, or the channel was busy at its place.
+4. **Multi-STA Block Ack:** which clients are missing, and which bitmaps have gaps?
+5. **Operating Mode:** did the client disable uplink MU?
+6. **After the last Trigger:** does the client wait for a long time? Compare the pause with the MU EDCA timer.
 
 ---
 
@@ -309,8 +509,13 @@ In `iw`, `HE-RU-ALLOC` is a number: 0 is 26 tones, 1 is 52, 2 is 106, 3 is 242, 
 | Queue sizes reported by clients | `wlan.htc.he.a_control.bsr.queue_size_all` |
 | MU EDCA timer | `wlan.ext_tag.mu_edca_parameter_set.mu_edca_timer` |
 | RU of a received frame | `radiotap.he.data_5.data_bw_ru_allocation` |
+| Triggered uplink frames | `radiotap.he.data_1.ppdu_format == 3` |
+| Multi-STA Block Acks | `wlan.ba.control.ba_type == 11` |
+| Clients that refuse Triggers | `wlan.htc.he.a_control.om.ul_mu_disable == 1` |
 
 ---
+
+The names are from the current Wireshark source. Some are shorter in older versions: in 4.2.2, the target level is `wlan.trigger.he.target_rssi`.
 
 **A normal sniffer cannot see everything.** A Wi-Fi card decodes one RU at a time, like a client, so in downlink OFDMA it shows the data of one client at most. Some cards let you choose the AID to follow. Trigger frames and Block Acks use the old, simple format, and they are easy to capture. If you see Basic Triggers and Multi-STA Block Acks, uplink OFDMA is working.
 
@@ -368,5 +573,6 @@ To test fairly, use at least eight Wi-Fi 6 clients, send small UDP packets to al
 [2] D. Weller, R. Dijksman Mensenkamp, A. van der Vegt, J.-W. van Bloem and C. de Laat, "Wi-Fi 6 performance measurements of 1024-QAM and DL OFDMA," student report, University of Amsterdam, 2019. https://rp.os3.nl/2018-2019/p22/report.pdf \
 [3] Linux kernel source (mainline, December 2026): `drivers/net/wireless/ath/ath11k/`, `drivers/net/wireless/mediatek/mt76/mt7915/`, `net/wireless/util.c`. https://github.com/torvalds/linux \
 [4] OpenWrt source (December 2026), `mac80211.sh` in the `wifi-scripts` package. https://github.com/openwrt/openwrt/tree/main/package/network/config/wifi-scripts \
-[5] Wireshark source, `packet-ieee80211.c`: Trigger frame types and fields. https://github.com/wireshark/wireshark \
-[6] IEEE Std 802.11-2024, clauses 26 and 27 (high efficiency MAC and PHY). I did not have the text.
+[5] Wireshark source, `packet-ieee80211.c` and `packet-ieee80211-radiotap.c`: Trigger frame types and fields. https://github.com/wireshark/wireshark \
+[6] IEEE Std 802.11-2024, clauses 26 and 27 (high efficiency MAC and PHY). I did not have the text. \
+[7] Keysight, "802.11ax RU Allocation Subfield." https://helpfiles.keysight.com/csg/n7617/Content/Main/802.11ax%20RU%20Allocation%20Subfield.htm
