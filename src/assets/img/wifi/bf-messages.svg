@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 560" width="860" height="560" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Messages of a Wi-Fi 5 sounding for one client and a Wi-Fi 6 sounding for two clients">
+  <rect x="0.5" y="0.5" width="859" height="559" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="30" y="28" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">Two soundings: Wi-Fi 5 for one client, Wi-Fi 6 for two</text>
+  <rect x="170" y="44" width="200" height="34" rx="5" fill="#4d4d4d" stroke="#606060" stroke-width="1.2" />
+  <text x="270" y="66" font-size="12.5" text-anchor="middle" font-weight="700" fill="#ffffff">Access point, 4 antennas</text>
+  <line x1="270" y1="78" x2="270" y2="546" stroke="#c8c8c8" stroke-width="1.2"/>
+  <rect x="610" y="44" width="200" height="34" rx="5" fill="#4d4d4d" stroke="#606060" stroke-width="1.2" />
+  <text x="710" y="66" font-size="12.5" text-anchor="middle" font-weight="700" fill="#ffffff">Clients 5 and 6, 2 antennas</text>
+  <line x1="710" y1="78" x2="710" y2="546" stroke="#c8c8c8" stroke-width="1.2"/>
+  <line x1="273" y1="112" x2="707" y2="112" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="707.0,112.0 699.7,108.7 699.7,115.3" fill="#4d4d4d"/>
+  <text x="490" y="105" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Beacon: beamformer, sounds with 4 antennas</text>
+  <rect x="28" y="101" width="22" height="22" rx="11" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="39" y="116" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">1</text>
+  <text x="60" y="116" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">0 s</text>
+  <line x1="707" y1="152" x2="273" y2="152" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="273.0,152.0 280.3,155.3 280.3,148.7" fill="#4d4d4d"/>
+  <text x="490" y="145" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Association Request: beamformee, measures 4</text>
+  <rect x="28" y="141" width="22" height="22" rx="11" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="39" y="156" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">2</text>
+  <text x="60" y="156" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">0.1 s</text>
+  <line x1="273" y1="206" x2="707" y2="206" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="707.0,206.0 699.7,202.7 699.7,209.3" fill="#4d4d4d"/>
+  <text x="490" y="199" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">VHT NDP Announcement: client 5, token 5</text>
+  <rect x="28" y="195" width="22" height="22" rx="11" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="39" y="210" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">3</text>
+  <text x="60" y="210" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">0.5 s</text>
+  <line x1="276" y1="242" x2="283" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="290" y1="242" x2="297" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="304" y1="242" x2="311" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="318" y1="242" x2="325" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="332" y1="242" x2="339" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="346" y1="242" x2="353" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="360" y1="242" x2="367" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="374" y1="242" x2="381" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="388" y1="242" x2="395" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="402" y1="242" x2="409" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="416" y1="242" x2="423" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="430" y1="242" x2="437" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="444" y1="242" x2="451" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="458" y1="242" x2="465" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="472" y1="242" x2="479" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="486" y1="242" x2="493" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="500" y1="242" x2="507" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="514" y1="242" x2="521" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="528" y1="242" x2="535" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="542" y1="242" x2="549" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="556" y1="242" x2="563" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="570" y1="242" x2="577" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="584" y1="242" x2="591" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="598" y1="242" x2="605" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="612" y1="242" x2="619" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="626" y1="242" x2="633" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="640" y1="242" x2="647" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="654" y1="242" x2="661" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="668" y1="242" x2="675" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="682" y1="242" x2="689" y2="242" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="694" y1="242" x2="707" y2="242" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="707.0,242.0 699.7,238.7 699.7,245.3" fill="#4d4d4d"/>
+  <text x="490" y="235" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">NDP: training fields only, no MAC header</text>
+  <line x1="707" y1="278" x2="273" y2="278" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="273.0,278.0 280.3,281.3 280.3,274.7" fill="#4d4d4d"/>
+  <text x="490" y="271" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">VHT Compressed Beamforming: angles for 62 subcarriers</text>
+  <rect x="28" y="267" width="22" height="22" rx="11" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="39" y="282" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">4</text>
+  <text x="60" y="282" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">+180 µs</text>
+  <line x1="273" y1="318" x2="707" y2="318" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="707.0,318.0 699.7,314.7 699.7,321.3" fill="#4d4d4d"/>
+  <text x="490" y="311" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Data, steered with the new matrix</text>
+  <rect x="28" y="307" width="22" height="22" rx="11" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="39" y="322" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">5</text>
+  <text x="60" y="322" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">+600 µs</text>
+  <line x1="273" y1="380" x2="707" y2="380" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="707.0,380.0 699.7,376.7 699.7,383.3" fill="#4d4d4d"/>
+  <text x="490" y="373" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">HE NDP Announcement: clients 5 and 6, token 6</text>
+  <rect x="28" y="369" width="22" height="22" rx="11" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="39" y="384" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">6</text>
+  <text x="60" y="384" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">1.0 s</text>
+  <line x1="276" y1="416" x2="283" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="290" y1="416" x2="297" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="304" y1="416" x2="311" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="318" y1="416" x2="325" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="332" y1="416" x2="339" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="346" y1="416" x2="353" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="360" y1="416" x2="367" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="374" y1="416" x2="381" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="388" y1="416" x2="395" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="402" y1="416" x2="409" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="416" y1="416" x2="423" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="430" y1="416" x2="437" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="444" y1="416" x2="451" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="458" y1="416" x2="465" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="472" y1="416" x2="479" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="486" y1="416" x2="493" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="500" y1="416" x2="507" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="514" y1="416" x2="521" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="528" y1="416" x2="535" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="542" y1="416" x2="549" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="556" y1="416" x2="563" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="570" y1="416" x2="577" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="584" y1="416" x2="591" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="598" y1="416" x2="605" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="612" y1="416" x2="619" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="626" y1="416" x2="633" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="640" y1="416" x2="647" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="654" y1="416" x2="661" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="668" y1="416" x2="675" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="682" y1="416" x2="689" y2="416" stroke="#8a8a8a" stroke-width="1.4"/>
+  <line x1="694" y1="416" x2="707" y2="416" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="707.0,416.0 699.7,412.7 699.7,419.3" fill="#4d4d4d"/>
+  <text x="490" y="409" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">NDP</text>
+  <line x1="273" y1="452" x2="707" y2="452" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="707.0,452.0 699.7,448.7 699.7,455.3" fill="#4d4d4d"/>
+  <text x="490" y="445" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Trigger, Beamforming Report Poll</text>
+  <rect x="28" y="441" width="22" height="22" rx="11" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="39" y="456" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">7</text>
+  <text x="60" y="456" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">+120 µs</text>
+  <line x1="707" y1="488" x2="273" y2="488" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="273.0,488.0 280.3,491.3 280.3,484.7" fill="#4d4d4d"/>
+  <line x1="707" y1="495" x2="273" y2="495" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="273.0,495.0 280.3,498.3 280.3,491.7" fill="#4d4d4d"/>
+  <text x="490" y="481" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Two HE reports at once, in two 20 MHz units</text>
+  <rect x="28" y="484" width="22" height="22" rx="11" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="39" y="499" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">8</text>
+  <text x="60" y="499" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">+180 µs</text>
+  <line x1="124" y1="194" x2="124" y2="328" stroke="#a1a1a1" stroke-width="1.4"/>
+  <text x="132" y="266" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Wi-Fi 5</text>
+  <line x1="124" y1="368" x2="124" y2="506" stroke="#a1a1a1" stroke-width="1.4"/>
+  <text x="132" y="442" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Wi-Fi 6</text>
+  <text x="430" y="540" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">The NDP has no MAC header, so it is not a frame in the capture. Frame 8 shows the report of client 5.</text>
+</svg>

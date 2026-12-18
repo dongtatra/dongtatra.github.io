@@ -1,6 +1,6 @@
 ---
 title: 'Beamforming in Wi-Fi: Sounding, Steering and Nulls'
-description: 'How Wi-Fi beamforming really works: why it is not a searchlight, how sounding and compressed feedback work bit by bit, how many dB it gives, why it can make a 2x2 link worse, why MU-MIMO nulls fail after a few millimetres, the FCC power rules, and how to check it on Linux.'
+description: 'How Wi-Fi beamforming really works: why it is not a searchlight, how sounding and compressed feedback work bit by bit, the 802.11 frames decoded byte by byte, how many dB it gives, why it can make a 2x2 link worse, why MU-MIMO nulls fail after a few millimetres, the FCC power rules, and how to check it on Linux.'
 pubDate: 'December 16 2026'
 heroImage: '../../assets/hero/beamforming.jpg'
 category: 'Wi-Fi'
@@ -98,12 +98,16 @@ Sending $\mathbf{V}$ as plain complex numbers would be large, and the standard e
 |---|---|---|---|---|
 | Angles per subcarrier | 2 | 6 | 10 | 26 |
 
+---
+
 The angles are quantised with few bits. MU feedback uses more, because a null needs more precision than a beam: [1]
 
 | Feedback | Codebook 0 (ψ, φ) | Codebook 1 (ψ, φ) |
 |---|---|---|
 | SU | 2, 4 bits | 4, 6 bits |
 | MU | 5, 7 bits | 7, 9 bits |
+
+---
 
 ![Layout of the VHT compressed beamforming report, the MIMO Control field, and the angles for a 4x2 matrix](../../assets/img/wifi/bf-report.svg)
 
@@ -117,17 +121,19 @@ The report also carries an average SNR for each stream, one octet each, decoded 
 
 The three octets `99 86 14`, read as the little-endian value `0x148699`:
 
-```text
-bits 0-2   = 1    Nc = 2 columns
-bits 3-5   = 3    Nr = 4 rows
-bits 6-7   = 2    80 MHz
-bits 8-9   = 2    Ng = 4, one report per 4 subcarriers
-bit 10     = 1    codebook 1
-bit 11     = 0    SU feedback: psi 4 bits, phi 6 bits
-bits 12-14 = 0    no segments left
-bit 15     = 1    first segment
-bits 18-23 = 5    sounding dialog token
-```
+| Bits | Field | Value |
+|---|---|---|
+| 0-2 | Nc Index | 1: Nc = **2** columns |
+| 3-5 | Nr Index | 3: Nr = **4** rows |
+| 6-7 | Channel Width | 2: 80 MHz |
+| 8-9 | Grouping | 2: Ng = 4, one report per 4 subcarriers |
+| 10 | Codebook Information | 1: codebook 1 |
+| 11 | Feedback Type | 0: SU, so ψ has 4 bits and φ 6 bits |
+| 12-14 | Remaining Feedback Segments | 0: no segments left |
+| 15 | First Feedback Segment | 1: this is the first |
+| 18-23 | Sounding Dialog Token Number | 5 |
+
+---
 
 The size of the report follows directly. At 80 MHz with Ng = 4, a VHT report covers 62 subcarriers, each with 5 φ and 5 ψ angles: 62 × (5 × 6 + 5 × 4) = 3,100 bits, plus two SNR octets, or **390 octets**.
 
@@ -274,6 +280,8 @@ Beacons, broadcasts and the legacy part of every preamble are not beamformed, be
 | **Sounding Dimensions** | How many antennas the beamformer uses in the NDP, minus 1 |
 | **Beamformee STS** | How many the beamformee can measure, minus 1 |
 
+---
+
 The last two matter in practice. The AP can sound only `min(sounding dimensions, beamformee STS)` antennas, and that is exactly how `mt7915` computes it. [2] An 8-antenna AP with a client that can measure 4 gets the gain of 4. The AP may spread those 4 over its 8 antennas with a fixed mapping, but the client never sees the individual chains.
 
 802.11ax improved this by requiring every beamformee to support at least 4. It also uses wider subcarrier grouping (Ng = 4 or 16) to keep reports small, since its subcarriers are four times closer together. 802.11be announces these numbers separately for 80, 160 and 320 MHz.
@@ -331,6 +339,197 @@ The same driver can do implicit beamforming for HT and VHT clients. It is contro
 
 ---
 
+### The Messages, Byte by Byte
+
+---
+
+This section follows two soundings by an AP with four antennas. First it sounds client 5 alone, in the Wi-Fi 5 way. Then it sounds clients 5 and 6 together, in the Wi-Fi 6 way. Both clients have two antennas.
+
+![Messages of a Wi-Fi 5 and a Wi-Fi 6 sounding](../../assets/img/wifi/bf-messages.svg)
+
+| Device | Address | Antennas |
+|---|---|---|
+| Access point | `02:00:00:00:0a:01` | 4 |
+| Client 5 (AID 5) | `02:00:00:00:0c:05` | 2 |
+| Client 6 (AID 6) | `02:00:00:00:0c:06` | 2 |
+
+---
+
+The viewer shows eight frames in the layout of a protocol analyser. Choose a frame, then a field: its bytes are marked, and the line below gives the Wireshark field name. You can also click on a byte.
+
+<figure class="explainer" data-explainer="packets" data-frames="beamforming"></figure>
+
+You can open the same frames in Wireshark: [beamforming-example.pcap](/captures/beamforming-example.pcap).
+
+These are **constructed examples, not a recording**. The angles in the reports are not random bytes, though. I computed them from a simulated room, with six reflections between four AP antennas and two client antennas, using the same decomposition and quantisation as a client. Wireshark decodes the angles back to exactly the numbers I packed. Elements that have nothing to do with beamforming are left out, the encrypted data is dummy data, and the SNR values are chosen for the example.
+
+---
+
+#### Frames 1 and 2: Who Can Beamform?
+
+---
+
+The roles are in the VHT Capabilities element, and again in the HE Capabilities element:
+
+| Field | AP (frame 1) | Client (frame 2) |
+|---|---|---|
+| VHT Capabilities Info | `10 08 0b 00` | `10 70 10 00` |
+| SU Beamformer, bit 11 | **1** | 0 |
+| SU Beamformee, bit 12 | 0 | **1** |
+| Beamformee STS, bits 13-15 | 0 | **3**: can measure 4 antennas |
+| Sounding Dimensions, bits 16-18 | **3**: sounds with 4 antennas | 0 |
+| MU Beamformer / Beamformee, bits 19 and 20 | MU beamformer | MU beamformee |
+| HE PHY Capabilities, octets 4 and 5 | `80 02`: SU and MU beamformer | `00 0d`: SU beamformee, STS 3 |
+
+---
+
+The AP can sound `min(3, 3) + 1 = 4` antennas, so every report in this example has Nr = 4 rows. If the client announced STS 1, the same AP would sound only two of its four antennas.
+
+---
+
+#### Frame 3: VHT NDP Announcement
+
+---
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `54 00` | Frame Control | Control frame, subtype 5: NDP Announcement |
+| `bc 02` | Duration | 700 µs: protects the NDP and the report |
+| `02 00 00 00 0c 05` | Receiver | Client 5. With one client, the NDPA is not broadcast |
+| `02 00 00 00 0a 01` | Transmitter | The AP |
+| `14` | Sounding Dialog Token | Bits 0-1 = 0: **VHT**. Bits 2-7 = **5** |
+| `05 00` | STA Info | AID **5**, feedback type 0 = SU. With SU feedback, Nc is not given |
+
+---
+
+The NDP follows 16 µs later. It has no MAC header, so no capture shows it as a frame. You can only see the gap between the NDPA and the report.
+
+---
+
+#### Frame 4: the VHT Report
+
+---
+
+The answer is an **Action No Ack** frame (Frame Control `e0 00`), so it is not acknowledged and not repeated:
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `15 00` | Category, Action | 21 = VHT, 0 = Compressed Beamforming |
+| `99 86 14` | MIMO Control | 4 × 2, 80 MHz, Ng = 4, codebook 1, SU, **token 5**, decoded above |
+| `29 16` | Average SNR | `29` = 41 → 41 / 4 + 22 = **32.25 dB**. `16` = 22 → **27.5 dB** |
+
+---
+
+Then follow 388 bytes of angles: 62 subcarriers × 10 angles × 5 bits on average, 3,100 bits. The token is 5 again, so the AP knows that this report answers frame 3.
+
+The first 50 bits describe the first subcarrier:
+
+| Angle | Bits | Value | Angle in degrees |
+|---|---|---|---|
+| φ11, φ21, φ31 | 6 each | 16, 26, 33 | 92.8, 149.1, 188.4 |
+| ψ21, ψ31, ψ41 | 4 each | 5, 2, 3 | 30.9, 14.1, 19.7 |
+| φ22, φ32 | 6 each | 35, 5 | 199.7, 30.9 |
+| ψ32, ψ42 | 4 each | 10, 6 | 59.1, 36.6 |
+
+---
+
+A φ value k means (k + 0.5) × 360° / 64, and a ψ value means (k + 0.5) × 90° / 16. These 10 numbers rebuild the first column of V with an error of 0.4% of the power. That is 0.02 dB less beamforming gain.
+
+**Why MU feedback needs more bits.** I repeated this for all 62 subcarriers with each codebook. The second column shows the loss of the beam. The third shows how much of the signal meant for one stream leaks into the direction of the other, which is what a null in MU-MIMO must suppress:
+
+| Codebook (φ, ψ bits) | Loss of the beam | Leakage into the other direction |
+|---|---|---|
+| SU, codebook 0 (4, 2) | 0.16 dB | −19 dB |
+| SU, codebook 1 (6, 4) | 0.01 dB | −31 dB |
+| MU, codebook 0 (7, 5) | 0.003 dB | −37 dB |
+| MU, codebook 1 (9, 7) | < 0.001 dB | −49 dB |
+
+---
+
+For the beam, even the coarsest codebook is fine. For a null, −19 dB caps the SINR of the other client at about 19 dB, before any movement. This is the precision argument of the earlier section, in numbers.
+
+Wireshark numbers the subcarriers of a VHT report −122, −121, −120 and so on. With Ng = 4 they are about four apart, so read these numbers as positions in the list.
+
+---
+
+#### Frame 5: the Steered Data
+
+---
+
+Nothing in the MAC header shows the steering. Only the radio header of the capture card shows it, from the signal field of the physical header:
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `24` | VHT flags | Bit 5: **beamformed**. Bit 2: short guard interval |
+| `04` | Bandwidth | 80 MHz |
+| `92` | User 0 | MCS **9**, **2** streams |
+
+---
+
+This flag is set by the transmitter. A sniffer next to the AP may decode this frame worse than client 5 does, because the frame was steered to client 5, not to the sniffer.
+
+---
+
+#### Frames 6 to 8: Wi-Fi 6 Sounding of Two Clients
+
+---
+
+![Layout of the NDP Announcement, the HE STA Info field and the HE MIMO Control field](../../assets/img/wifi/bf-ndpa.svg)
+
+Frame 6 is again an NDP Announcement, but the token `1a` has variant 2, **HE**, and number 6. Each client now gets 4 bytes:
+
+| Bits of `05 00 90 32` | Field | Value |
+|---|---|---|
+| 0-10 | AID11 | 5 |
+| 11-17, 18-24 | RU Start and End Index | 0 and 36: the **whole 80 MHz** |
+| 25-26 | Feedback Type and Ng | 1: SU, Ng = **16** |
+| 28 | Codebook | 1: φ 6 bits, ψ 4 bits |
+| 29-31 | Nc | 1: two columns |
+
+---
+
+The receiver is broadcast, and client 6 gets the same 4 bytes with AID 6. The RU indices would also allow a client to report only part of the channel.
+
+Frame 7 is a **Trigger frame of type 1**, Beamforming Report Poll. It replaces the polls of Wi-Fi 5:
+
+| Field | Value |
+|---|---|
+| Common Info `e1 05 2a b0 e2 ff df 7f` | Type 1, UL Length 94 = **152 µs**, 80 MHz |
+| User Info, client 5 | RU 61: the first 20 MHz, 242 tones, MCS 3 |
+| User Info, client 6 | RU 62: the second 20 MHz |
+| Feedback Segment Retransmission Bitmap | `ff`: send all segments |
+
+---
+
+Both clients answer at the same time, in their own 20 MHz. Frame 8 is the report of client 5:
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `1e 00` | Category, Action | 30 = HE, 0 = Compressed Beamforming and CQI |
+| `99 83 00 92 01` | HE MIMO Control | 4 × 2, 80 MHz, Ng = 16, codebook 1, SU, RU 0 to 36, **token 6** |
+| `1d 0a` | Average SNR | 29.25 dB and 24.5 dB |
+
+---
+
+The angles follow: 64 tones × 50 bits = 400 bytes. HE uses four times more subcarriers than VHT, but with Ng = 16 the report is about as long as the VHT report with Ng = 4.
+
+**A Wireshark bug.** The tones of this report are −500, −484 … −4, then 4, 20 … 500. Wireshark's own table of RU boundaries says the same. But it counts in steps of 16 across the centre of the channel, so after −4 it shows 12, 28 and so on, eight tones too high. It never reaches 500, reads past the end, and marks the frame as malformed. The angles are still decoded correctly, only their labels are wrong after the centre. This is in Wireshark 4.2.2 and in the current source. For 20 MHz, the code handles the centre correctly.
+
+---
+
+#### Reading Order for a Beamforming Problem
+
+---
+
+1. **Capabilities:** does the AP say beamformer, and the client beamformee? Compare Sounding Dimensions with Beamformee STS.
+2. **NDPA:** is there one, how often, and for which AIDs?
+3. **Report:** does an Action No Ack with the same token follow within a few hundred microseconds? A missing report is the clearest sign of a problem.
+4. **MIMO Control:** what are Nr, Nc, the bandwidth, Ng and the codebook? Nr shows how many antennas were really sounded.
+5. **SNR:** a low average SNR in the report means a weak link, whatever the steering does.
+6. **Data:** compare MCS and retries in the frames after a sounding with those before it.
+
+---
+
 ### Seeing It in a Capture
 
 ---
@@ -341,11 +540,16 @@ Reports are management frames that are normally sent without encryption, so moni
 |---|---|
 | NDP Announcements | `wlan.fc.type_subtype == 0x15` |
 | Beamforming Report Polls | `wlan.fc.type_subtype == 0x14` |
+| HE NDP Announcements | `wlan.ndp.token.variant == 2` |
+| HE Beamforming Report Poll Triggers | `wlan.trigger.he.trigger_type == 1` |
 | VHT compressed reports | `wlan.fixed.category_code == 21 && wlan.vht.action == 0` |
 | HE compressed reports | `wlan.he.mimo.nr_index` |
+| Report for one sounding | `wlan.vht.mimo_control.sounding_dialog_token_nbr == 5` |
 | Reports for MU only (VHT) | `wlan.vht.mimo_control.feedbacktype == 1` |
 | APs that can beamform (VHT) | `wlan.vht.capabilities.subeamformer == 1` |
 | Data sent beamformed (VHT) | `wlan_radio.11ac.beamformed == 1` |
+
+---
 
 You will not see the NDP itself as a normal frame, since it has no MAC header. It is the gap between the NDPA and the report.
 
@@ -374,6 +578,8 @@ VHT Action frames do not count as robust management frames, so PMF does not prot
 | High retries with MU-MIMO, fine without | Clients are moving or feedback is old. Disable the MU beamformer |
 | Good in the lab, ordinary in the office | Movement. Compare with clients that people actually hold |
 | High airtime with little data | Sounding too often for too many clients, at wide bandwidth |
+
+---
 
 When testing, change one thing at a time, use a **fixed position at medium range**, and run each case several times while moving the client a few centimetres between runs. Next to the AP there is no room for improvement, and a single position measures one fading hole, not beamforming.
 

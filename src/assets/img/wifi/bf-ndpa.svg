@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="900" height="500" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Layout of the VHT and HE NDP Announcement frames, the HE STA Info field and the HE MIMO Control field">
+  <rect x="0.5" y="0.5" width="899" height="499" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="24" y="28" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">NDP Announcement</text>
+  <rect x="80" y="40" width="90" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="125" y="59" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Frame</text>
+  <text x="125" y="74" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Control</text>
+  <text x="125" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">2</text>
+  <rect x="170" y="40" width="80" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="210" y="66" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Duration</text>
+  <text x="210" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">2</text>
+  <rect x="250" y="40" width="100" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="300" y="66" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Receiver</text>
+  <text x="300" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">6</text>
+  <rect x="350" y="40" width="100" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="400" y="66" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Transmitter</text>
+  <text x="400" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">6</text>
+  <rect x="450" y="40" width="120" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="510" y="59" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Sounding</text>
+  <text x="510" y="74" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Dialog Token</text>
+  <text x="510" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">1</text>
+  <rect x="570" y="40" width="236" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="688" y="59" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">STA Info</text>
+  <text x="688" y="74" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">one for each client</text>
+  <text x="688" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">2 (VHT) or 4 (HE)</text>
+  <rect x="806" y="40" width="70" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="841" y="66" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">FCS</text>
+  <text x="841" y="99" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">4</text>
+  <text x="24" y="99" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Octets</text>
+  <text x="24" y="144" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">Sounding Dialog Token</text>
+  <rect x="80" y="156" width="200" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="180" y="175" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Variant</text>
+  <text x="180" y="190" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">0 VHT, 1 ranging, 2 HE, 3 EHT</text>
+  <text x="180" y="215" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">0-1</text>
+  <rect x="280" y="156" width="596" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="578" y="175" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Token number</text>
+  <text x="578" y="190" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">repeated in the report, so the AP can match them</text>
+  <text x="578" y="215" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">2-7</text>
+  <text x="24" y="215" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Bits</text>
+  <text x="24" y="260" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">STA Info in an HE NDP Announcement</text>
+  <rect x="80" y="272" width="130" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="145" y="298" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">AID11</text>
+  <text x="145" y="331" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">0-10</text>
+  <rect x="210" y="272" width="110" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="265" y="291" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">RU Start</text>
+  <text x="265" y="306" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Index</text>
+  <text x="265" y="331" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">11-17</text>
+  <rect x="320" y="272" width="110" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="375" y="291" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">RU End</text>
+  <text x="375" y="306" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Index</text>
+  <text x="375" y="331" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">18-24</text>
+  <rect x="430" y="272" width="140" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="500" y="291" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Feedback Type</text>
+  <text x="500" y="306" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">and Ng</text>
+  <text x="500" y="331" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">25-26</text>
+  <rect x="570" y="272" width="100" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="620" y="291" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Disambi-</text>
+  <text x="620" y="306" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">guation</text>
+  <text x="620" y="331" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">27</text>
+  <rect x="670" y="272" width="90" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="715" y="298" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Codebook</text>
+  <text x="715" y="331" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">28</text>
+  <rect x="760" y="272" width="116" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="818" y="291" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Nc</text>
+  <text x="818" y="306" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">columns - 1</text>
+  <text x="818" y="331" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">29-31</text>
+  <text x="24" y="331" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Bits</text>
+  <text x="24" y="376" font-size="12.5" text-anchor="start" font-weight="700" fill="#282828">HE MIMO Control, at the start of the report</text>
+  <rect x="80" y="388" width="60" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="110" y="414" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Nc</text>
+  <text x="110" y="447" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">0-2</text>
+  <rect x="140" y="388" width="60" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="170" y="414" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Nr</text>
+  <text x="170" y="447" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">3-5</text>
+  <rect x="200" y="388" width="56" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="228" y="414" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">BW</text>
+  <text x="228" y="447" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">6-7</text>
+  <rect x="256" y="388" width="60" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="286" y="414" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Ng</text>
+  <text x="286" y="447" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">8</text>
+  <rect x="316" y="388" width="76" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="354" y="414" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Codebook</text>
+  <text x="354" y="447" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">9</text>
+  <rect x="392" y="388" width="90" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="437" y="407" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Feedback</text>
+  <text x="437" y="422" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Type</text>
+  <text x="437" y="447" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">10-11</text>
+  <rect x="482" y="388" width="110" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="537" y="414" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Segments</text>
+  <text x="537" y="447" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">12-15</text>
+  <rect x="592" y="388" width="90" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="637" y="414" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">RU Start</text>
+  <text x="637" y="447" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">16-22</text>
+  <rect x="682" y="388" width="90" height="44" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="727" y="414" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">RU End</text>
+  <text x="727" y="447" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">23-29</text>
+  <rect x="772" y="388" width="104" height="44" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="824" y="407" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Dialog</text>
+  <text x="824" y="422" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">Token</text>
+  <text x="824" y="447" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">30-35</text>
+  <text x="24" y="447" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Bits</text>
+  <text x="24" y="480" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Boxes are not drawn to scale. Dark grey: read these fields first. The VHT STA Info has only AID12, feedback type and Nc index.</text>
+</svg>
