@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="The page allocator slow path and the memory cgroup charge path, both ending in out_of_memory, victim selection, SIGKILL and the oom_reaper">
+  <rect x="0.5" y="0.5" width="999" height="559" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="24" y="30" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">From a page fault to a kill: the two paths into the OOM killer (Linux 7.x)</text>
+  <text x="160.0" y="62" font-size="12" text-anchor="middle" font-weight="700" fill="#4d4d4d">System memory</text>
+  <rect x="60" y="74" width="200" height="58" rx="5" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="160.0" y="100.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">Page fault, kernel allocation</text>
+  <text x="160.0" y="114.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">__alloc_pages_noprof()</text>
+  <polyline points="160.0,132 160.0,156" fill="none" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="160.0,156 156.0,148 164.0,148" fill="#4d4d4d"/>
+  <rect x="60" y="156" width="200" height="58" rx="5" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="160.0" y="182.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">Fast path</text>
+  <text x="160.0" y="196.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">free page above the low watermark</text>
+  <polyline points="160.0,214 160.0,238" fill="none" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="160.0,238 156.0,230 164.0,230" fill="#4d4d4d"/>
+  <rect x="60" y="238" width="200" height="72" rx="5" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="160.0" y="264.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">Slow path</text>
+  <text x="160.0" y="278.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">wake kswapd, compaction,</text>
+  <text x="160.0" y="292.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">direct reclaim, up to 16 retries</text>
+  <polyline points="160.0,310 160.0,334" fill="none" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="160.0,334 156.0,326 164.0,326" fill="#4d4d4d"/>
+  <rect x="60" y="334" width="200" height="72" rx="5" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="160.0" y="360.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">__alloc_pages_may_oom()</text>
+  <text x="160.0" y="374.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">take oom_lock; give up for order &gt; 3,</text>
+  <text x="160.0" y="388.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">__GFP_RETRY_MAYFAIL, __GFP_THISNODE</text>
+  <text x="430.0" y="62" font-size="12" text-anchor="middle" font-weight="700" fill="#4d4d4d">Memory cgroup</text>
+  <rect x="330" y="74" width="200" height="58" rx="5" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="430.0" y="100.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">Page charged to a cgroup</text>
+  <text x="430.0" y="114.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">try_charge_memcg()</text>
+  <polyline points="430.0,132 430.0,156" fill="none" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="430.0,156 426.0,148 434.0,148" fill="#4d4d4d"/>
+  <rect x="330" y="156" width="200" height="58" rx="5" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="430.0" y="182.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">Above memory.high</text>
+  <text x="430.0" y="196.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">reclaim, then throttle: never OOM</text>
+  <polyline points="430.0,214 430.0,238" fill="none" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="430.0,238 426.0,230 434.0,230" fill="#4d4d4d"/>
+  <rect x="330" y="238" width="200" height="72" rx="5" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="430.0" y="264.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">At memory.max</text>
+  <text x="430.0" y="278.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">reclaim in the cgroup,</text>
+  <text x="430.0" y="292.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">retry, then give up</text>
+  <polyline points="430.0,310 430.0,334" fill="none" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="430.0,334 426.0,326 434.0,326" fill="#4d4d4d"/>
+  <rect x="330" y="334" width="200" height="72" rx="5" fill="#e2e2e2" stroke="#606060" stroke-width="1.2" />
+  <text x="430.0" y="360.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">mem_cgroup_out_of_memory()</text>
+  <text x="430.0" y="374.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">candidates: this cgroup only</text>
+  <text x="430.0" y="388.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">constraint=CONSTRAINT_MEMCG</text>
+  <polyline points="160.0,406 160.0,432 265,432 265,446" fill="none" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="265,446 261,438 269,438" fill="#4d4d4d"/>
+  <polyline points="430.0,406 430.0,432 395,432 395,446" fill="none" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="395,446 391,438 399,438" fill="#4d4d4d"/>
+  <rect x="195" y="446" width="270" height="68" rx="5" fill="#4d4d4d" stroke="#606060" stroke-width="1.2" />
+  <text x="330.0" y="470.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#ffffff">out_of_memory()</text>
+  <text x="330.0" y="484.0" font-size="10" text-anchor="middle" font-weight="400" fill="#d0d0d0">panic_on_oom? select_bad_process()</text>
+  <text x="330.0" y="498.0" font-size="10" text-anchor="middle" font-weight="400" fill="#d0d0d0">oom_kill_process(): SIGKILL</text>
+  <polyline points="465,480.0 640,480.0" fill="none" stroke="#4d4d4d" stroke-width="1.5"/>
+  <polygon points="640,480.0 632,476.0 632,484.0" fill="#4d4d4d"/>
+  <rect x="640" y="446" width="300" height="68" rx="5" fill="#ffffff" stroke="#606060" stroke-width="1.2" />
+  <text x="790.0" y="470.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">Victim exits and frees memory</text>
+  <text x="790.0" y="484.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">if still alive after 2 s: oom_reaper</text>
+  <text x="790.0" y="498.0" font-size="10" text-anchor="middle" font-weight="400" fill="#4d4d4d">unmaps its anonymous memory</text>
+  <text x="640" y="86" font-size="12" text-anchor="start" font-weight="700" fill="#4d4d4d">What each path means for you</text>
+  <text x="640" y="120" font-size="11" text-anchor="start" font-weight="700" fill="#282828">Global OOM</text>
+  <text x="640" y="136" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">All RAM and swap are used and reclaim failed.</text>
+  <text x="640" y="151" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">Any process in the system can be chosen.</text>
+  <text x="640" y="166" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">Kernel log: "Out of memory: Killed process".</text>
+  <text x="640" y="189" font-size="11" text-anchor="start" font-weight="700" fill="#282828">Memory cgroup OOM</text>
+  <text x="640" y="205" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">One container or service hit memory.max.</text>
+  <text x="640" y="220" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">Only its processes are candidates.</text>
+  <text x="640" y="235" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">Kernel log: "Memory cgroup out of memory".</text>
+  <text x="640" y="258" font-size="11" text-anchor="start" font-weight="700" fill="#282828">memory.high</text>
+  <text x="640" y="274" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">Not an OOM: the task is slowed down instead.</text>
+  <text x="640" y="289" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">In my test it stalled for minutes and was</text>
+  <text x="640" y="304" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">never killed. A userspace daemon must act.</text>
+  <text x="640" y="327" font-size="11" text-anchor="start" font-weight="700" fill="#282828">Strict overcommit</text>
+  <text x="640" y="343" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">mmap() and brk() fail with ENOMEM before</text>
+  <text x="640" y="358" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">any of this, and malloc() returns NULL.</text>
+</svg>

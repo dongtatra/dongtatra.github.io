@@ -1,817 +1,337 @@
 ---
-title: 'Out Of Memory'
-description: 'Out Of Memory'
+title: 'Out of Memory: How Linux Decides What to Kill'
+description: 'Overcommit and why malloc() rarely fails, the page allocator slow path, when the OOM killer runs and when it does not, how the victim is scored, oom_score and oom_score_adj, reading an OOM report line by line, memory cgroups with memory.max, memory.high and memory.oom.group, userspace OOM daemons, and OOM policy for embedded systems. Every behaviour measured on Linux 7.0.'
 pubDate: 'December 10 2022'
+updatedDate: 'December 22 2026'
 heroImage: '../../assets/hero/oom.jpg'
 category: 'Embedded Linux'
 ---
 
+Linux runs out of memory in a way that surprises most programmers. `malloc()` succeeds, the program runs, and some time later a process is killed, often not the one that was allocating. To understand why, you need three pieces: **overcommit**, which decides whether a request for memory is accepted; the **page allocator**, which tries to find real pages when the memory is first used; and the **OOM killer**, which runs only when the allocator has given up.
 
-It has one simple task, check if there is enough available memory to satisfy, verify that the system is truely out of memory and if so, select a process to kill
-
----
-
-### Checking Available Memory
+Much of what is written about the OOM killer describes Linux 2.4 or 2.6. That version scored processes by their CPU time and divided root's score by four. That code was replaced in 2.6.36 (2010). This post follows the current code, from the Linux 7.4-rc source (December 2026). I measured every behaviour on Linux 7.0: on a laptop inside memory cgroups, and in a QEMU virtual machine with 264 MiB of RAM and no swap, where a real system-wide OOM is harmless. [1]
 
 ---
 
-For certain operations, such as expaning the heap with brk() or remapping an address space with mremap(), the system will check if there is enough available memory to satisfy a request. Note that this is separate to the out_of_memory() path that is covered in the next section. This path is used to avoid the system being in a state of OOM if at all possible.
-
-When checking available memory, the number of required pages is passed as a parameter to vm_enough_memory(). Unless the system administrator has specified that the system should overcommit memory, the mount of available memory will be checked. To determine how many pages are potentially available, Linux sums up the following bits of data:
-
-- Total page cache as page cache is easily reclaimed 
-- Total free pages because they are already available
-- Total free swap pages as userspace pages may be paged out 
-- Total pages managed by swapper_space although this double-counts the free swap pages. This is balanced by the fact that slots are sometimes reserved but not used 
-- Total pages used by the dentry cache as they are easily reclaimed 
-- Total pages used by the inode cache as they are easily reclaimed
-
-If the total number of pages added here is sufficient for the request, vm_enough_memory() returns true to the caller. If false is returned, the caller knows that the memory is not available and usually decides to return -ENOMEM to userspace.
+### Overcommit: Why malloc() Rarely Fails
 
 ---
 
-### Determining OOM Status
+`malloc()` asks the kernel for *address space* with `mmap()` or `brk()`. The kernel creates the mapping, but it does not allocate any physical page. A page is allocated only when the program first touches it, in the page fault handler. A mapping that is never touched never uses RAM.
 
----
+So the kernel must decide whether to accept a mapping without knowing whether it will ever be used. `vm.overcommit_memory` selects the policy, checked in `__vm_enough_memory()`: [1]
 
-When the machine is low on memory, old page frames will be reclaimed but despite reclaiming pages is may find that it was unable to free enough pages to satisfy a request even when scanning at highest priority. If it does fail to free page frames, out_of_memory() is called to see if the system is out of memory and needs to kill a process.
+| Mode | Name | Rule |
+|---|---|---|
+| 0 | Heuristic (default) | Refuse a single request that is larger than all RAM plus all swap. Accept everything else |
+| 1 | Always | Accept every request |
+| 2 | Strict | Refuse when the total committed memory would exceed `CommitLimit` |
 
-![H1](../../assets/img/linux/oom.png)
+The heuristic in mode 0 checks **each request alone**. I measured it on a laptop with 6.6 GiB of RAM and 4 GiB of swap:
 
-Unfortunately, it is possible that the system is not out memory and simply needs to wait for IO to complete or for pages to be swapped to backing storage. This is unfortunate, not because the system has memory, but because the function is being called unnecessarily opening the possibly of processes being unnecessarily killed. Before deciding to kill a process, it goes through the following checklist.
-
-- Is there enough swap space left (nr_swap_pages > 0) ? If yes, not OOM 
-- Has it been more than 5 seconds since the last failure? If yes, not OOM 
-- Have we failed within the last second? If no, not OOM 
-- If there hasn't been 10 failures at least in the last 5 seconds, we're not OOM 
-- Has a process been killed within the last 5 seconds? If yes, not OOM
-
-It is only if the above tests are passed that oom_kill() is called to select a process to kill.
-
----
-
-### Selecting a Process
-
----
-
-The function select_bad_process() is responsible for choosing a process to kill. It decides by stepping through each running task and calculating how suitable it is for killing with the function badness(). The badness is calculated as follows, note that the square roots are integer approximations calculated with int_sqrt();
-
-
-
-badness_for_task = total_vm_for_task / (sqrt(cpu_time_in_seconds) *
-sqrt(sqrt(cpu_time_in_minutes)))
-
-
-
-This has been chosen to select a process that is using a large amount of memory but is not that long lived. Processes which have been running a long time are unlikely to be the cause of memory shortage so this calculation is likely to select a process that uses a lot of memory but has not been running long. If the process is a root process or has CAP_SYS_ADMIN capabilities, the points are divided by four as it is assumed that root privilege processes are well behaved. Similarly, if it has CAP_SYS_RAWIO capabilities (access to raw devices) privileges, the points are further divided by 4 as it is undesirable to kill a process that has direct access to hardware.
-
----
-
-### Flow of Processing 
-
----
-
-1. User process → malloc(), new, mmap(), fork()
-2. __alloc_pages() -> __alloc_pages_nodemask()
-3. __alloc_pages_slowpath() -> __alloc_pages_may_oom()
-4. out_of_memory()
-5. select_bad_process() -> oom_evaluate_task()
-6. oom_badness()
-7. oom_kill_process()
-8. SIGKILL → Victim process
-9. Memory freed → System continues
-
----
-
-#### __alloc_pages()
-
----
-
-```c
-static inline struct page *
-__alloc_pages(gfp_t gfp_mask, unsigned int order, int preferred_nid)
-{
-	return __alloc_pages_nodemask(gfp_mask, order, preferred_nid, NULL);
-}
+```text
+10 GiB: ok, not touched
+11 GiB: ENOMEM
+16382 mappings of 8 GiB = 131056 GiB reserved
 ```
 
-```c
-/*
- * This is the 'heart' of the zoned buddy allocator.
- */
-struct page *
-__alloc_pages_nodemask(gfp_t gfp_mask, unsigned int order, int preferred_nid,
-							nodemask_t *nodemask)
-{
-	struct page *page;
-	unsigned int alloc_flags = ALLOC_WMARK_LOW;
-	gfp_t alloc_mask; /* The gfp_t that was actually used for allocation */
-	struct alloc_context ac = { };
+One mapping of 11 GiB is refused, with `__vm_enough_memory: ... not enough memory for the allocation` in the kernel log. But 16,382 mappings of 8 GiB are all accepted: 128 TiB, the entire 47-bit user address space. In mode 0, `malloc()` returns `NULL` only for an absurd single size. On the same idle desktop, `/proc/meminfo` showed `Committed_AS: 23058876 kB` against `CommitLimit: 7649488 kB`: programs had reserved three times more memory than strict mode would allow.
 
-	/*
-	 * There are several places where we assume that the order value is sane
-	 * so bail out early if the request is out of bound.
-	 */
-	if (unlikely(order >= MAX_ORDER)) {
-		WARN_ON_ONCE(!(gfp_mask & __GFP_NOWARN));
-		return NULL;
-	}
+In mode 2, `CommitLimit` is swap plus `vm.overcommit_ratio` percent of RAM (50% by default), or swap plus `vm.overcommit_kbytes`. Every private writable mapping counts against it, touched or not. In the VM without swap:
 
-	gfp_mask &= gfp_allowed_mask;
-	alloc_mask = gfp_mask;
-	if (!prepare_alloc_pages(gfp_mask, order, preferred_nid, nodemask, &ac, &alloc_mask, &alloc_flags))
-		return NULL;
-
-	/*
-	 * Forbid the first pass from falling back to types that fragment
-	 * memory until all local zones are considered.
-	 */
-	alloc_flags |= alloc_flags_nofragment(ac.preferred_zoneref->zone, gfp_mask);
-
-	/* First allocation attempt */
-	page = get_page_from_freelist(alloc_mask, order, alloc_flags, &ac);
-	if (likely(page))
-		goto out;
-
-	/*
-	 * Apply scoped allocation constraints. This is mainly about GFP_NOFS
-	 * resp. GFP_NOIO which has to be inherited for all allocation requests
-	 * from a particular context which has been marked by
-	 * memalloc_no{fs,io}_{save,restore}.
-	 */
-	alloc_mask = current_gfp_context(gfp_mask);
-	ac.spread_dirty_pages = false;
-
-	/*
-	 * Restore the original nodemask if it was potentially replaced with
-	 * &cpuset_current_mems_allowed to optimize the fast-path attempt.
-	 */
-	ac.nodemask = nodemask;
-
-	page = __alloc_pages_slowpath(alloc_mask, order, &ac);
-
-out:
-	if (memcg_kmem_enabled() && (gfp_mask & __GFP_ACCOUNT) && page &&
-	    unlikely(__memcg_kmem_charge_page(page, gfp_mask, order) != 0)) {
-		__free_pages(page, order);
-		page = NULL;
-	}
-
-	trace_mm_page_alloc(page, order, alloc_mask, ac.migratetype);
-
-	return page;
-}
-EXPORT_SYMBOL(__alloc_pages_nodemask);
+```text
+CommitLimit:      135112 kB
+C: 112 MiB
+C: malloc failed at 124 MiB
 ```
 
+The program got a clean `NULL` from `malloc()` and no process was killed. But it failed at 124 MiB with 220 MiB available, because without swap the default ratio makes **half of the RAM unusable** for private memory. If you use mode 2 on a device without swap, raise `overcommit_ratio` or set `overcommit_kbytes`.
+
+One trap when you write a test like this: a program that only does `p = malloc(n); memset(p, 1, n);` and never reads the memory may use no RAM at all. gcc `-O2` removed that `memset` from my first test program, because nothing reads the memory. Touch the memory through a `volatile` pointer, one byte per page.
+
 ---
 
-#### __alloc_pages_slowpath()
+### When the Kernel Runs Out of Pages
 
 ---
+
+![The two paths into the OOM killer](../../assets/img/linux/oom-path.svg)
+
+A page fault on new anonymous memory calls the page allocator. The **fast path** takes a free page if the zone stays above its *low watermark*. If not, the **slow path** in `__alloc_pages_slowpath()` tries, in order: [1]
+
+1. Wake `kswapd`, the background reclaim thread, and retry with lower watermarks.
+2. **Compaction**, which moves pages to build contiguous blocks, for allocations of order > 0.
+3. **Direct reclaim**: the allocating task itself frees page cache, writes dirty pages, and swaps out anonymous memory if there is swap.
+4. Retry while reclaim makes progress, up to `MAX_RECLAIM_RETRIES` (16) rounds without progress.
+5. Only then, `__alloc_pages_may_oom()`.
+
+`__alloc_pages_may_oom()` takes the global `oom_lock`. If another task already holds it, this task waits briefly and retries, because a kill is probably freeing memory. It tries the allocation once more at the high watermark, then **declines to kill** in several cases:
+
+| Case | Why |
+|---|---|
+| Order > 3 (`PAGE_ALLOC_COSTLY_ORDER`) | Killing a process frees memory but does not create contiguous blocks |
+| `__GFP_RETRY_MAYFAIL` or `__GFP_THISNODE` | The caller can handle the failure, or needs one node only |
+| The allocation may only use the DMA zones | A kill would not free the right memory |
+| The task is dumping core | A core dump can use up the reserves |
+
+In those cases the allocation simply fails. For large contiguous allocations, the usual result is a **`page allocation failure: order:N`** warning with a stack trace, and the driver's `-ENOMEM`. On embedded systems this is often the real problem: there is plenty of free memory, but it is fragmented. The OOM report shows the fragmentation (see below).
+
+---
+
+### out_of_memory()
+
+---
+
+`out_of_memory()` still tries to avoid killing: [1]
+
+1. **OOM notifiers.** Drivers such as virtio-balloon can return memory. If they free something, no kill.
+2. **The current task is already dying** (it has a pending `SIGKILL` or is exiting): it gets access to the memory reserves so that it can exit, and nothing else is killed.
+3. **An allocation without `__GFP_FS`**, typically from filesystem code, never triggers a system-wide kill. It returns and the allocation fails or retries.
+4. **`vm.panic_on_oom`.** With 1, the kernel panics on a system-wide OOM, but not on one limited by a cpuset, a memory policy or a memory cgroup. With 2, it panics on every OOM.
+5. **`vm.oom_kill_allocating_task`.** If set, the allocating task is killed without a scan.
+6. Otherwise **`select_bad_process()`** scores every eligible process and `oom_kill_process()` sends `SIGKILL` to the highest.
+
+If no process can be killed, the kernel panics with `System is deadlocked on memory`.
+
+After the kill, the victim normally exits and frees its memory. A victim can get stuck, for example waiting for a lock held by a task that is itself waiting for memory. For that case, the **OOM reaper** thread unmaps the victim's anonymous memory without waiting for it to exit. In current kernels it waits 2 seconds (`OOM_REAPER_DELAY`) before reaping. Only then does `oom_reaper: reaped process ...` appear in the log. In my tests every victim exited quickly, and the line never appeared.
+
+---
+
+### How the Victim Is Chosen
+
+---
+
+The score is computed by `oom_badness()`: [1]
 
 ```c
-static inline struct page *
-__alloc_pages_slowpath(gfp_t gfp_mask, unsigned int order,
-						struct alloc_context *ac)
-{
-	bool can_direct_reclaim = gfp_mask & __GFP_DIRECT_RECLAIM;
-	const bool costly_order = order > PAGE_ALLOC_COSTLY_ORDER;
-	struct page *page = NULL;
-	unsigned int alloc_flags;
-	unsigned long did_some_progress;
-	enum compact_priority compact_priority;
-	enum compact_result compact_result;
-	int compaction_retries;
-	int no_progress_loops;
-	unsigned int cpuset_mems_cookie;
-	int reserve_flags;
+points = get_mm_rss_sum(p->mm) + get_mm_counter_sum(p->mm, MM_SWAPENTS) +
+	mm_pgtables_bytes(p->mm) / PAGE_SIZE;
 
-	/*
-	 * We also sanity check to catch abuse of atomic reserves being used by
-	 * callers that are not in atomic context.
-	 */
-	if (WARN_ON_ONCE((gfp_mask & (__GFP_ATOMIC|__GFP_DIRECT_RECLAIM)) ==
-				(__GFP_ATOMIC|__GFP_DIRECT_RECLAIM)))
-		gfp_mask &= ~__GFP_ATOMIC;
+adj *= totalpages / OOM_SCORE_ADJ_MAX;	/* OOM_SCORE_ADJ_MAX is 1000 */
+points += adj;
+```
 
-retry_cpuset:
-	compaction_retries = 0;
-	no_progress_loops = 0;
-	compact_priority = DEF_COMPACT_PRIORITY;
-	cpuset_mems_cookie = read_mems_allowed_begin();
+The score is simply **the memory the process owns**: resident pages (anonymous, file and shared memory), swapped-out pages and page tables, all in pages. CPU time, age, nice value and root privileges play no part. `totalpages` is RAM plus swap, so each unit of `oom_score_adj` is worth one thousandth of the machine.
 
-	/*
-	 * The fast path uses conservative alloc_flags to succeed only until
-	 * kswapd needs to be woken up, and to avoid the cost of setting up
-	 * alloc_flags precisely. So we do that now.
-	 */
-	alloc_flags = gfp_to_alloc_flags(gfp_mask);
+These processes are never chosen:
 
-	/*
-	 * We need to recalculate the starting point for the zonelist iterator
-	 * because we might have used different nodemask in the fast path, or
-	 * there was a cpuset modification and we are retrying - otherwise we
-	 * could end up iterating over non-eligible zones endlessly.
-	 */
-	ac->preferred_zoneref = first_zones_zonelist(ac->zonelist,
-					ac->highest_zoneidx, ac->nodemask);
-	if (!ac->preferred_zoneref->zone)
-		goto nopage;
+- kernel threads and `init`;
+- processes with `oom_score_adj` set to −1000;
+- processes already reaped (`MMF_OOM_SKIP`);
+- a parent in the middle of a `vfork()`.
 
-	if (alloc_flags & ALLOC_KSWAPD)
-		wake_all_kswapds(order, gfp_mask, ac);
+In a memory cgroup OOM, only the processes of that cgroup are candidates.
 
-	/*
-	 * The adjusted alloc_flags might result in immediate success, so try
-	 * that first
-	 */
-	page = get_page_from_freelist(gfp_mask, order, alloc_flags, ac);
-	if (page)
-		goto got_pg;
+**`oom_score_adj`** ranges from −1000 to 1000. A process can raise its own value. Lowering it below the minimum that a privileged process set requires `CAP_SYS_RESOURCE`. The legacy `oom_adj` file still exists and maps onto it.
 
-	/*
-	 * For costly allocations, try direct compaction first, as it's likely
-	 * that we have enough base pages and don't need to reclaim. For non-
-	 * movable high-order allocations, do that as well, as compaction will
-	 * try prevent permanent fragmentation by migrating from blocks of the
-	 * same migratetype.
-	 * Don't try this for allocations that are allowed to ignore
-	 * watermarks, as the ALLOC_NO_WATERMARKS attempt didn't yet happen.
-	 */
-	if (can_direct_reclaim &&
-			(costly_order ||
-			   (order > 0 && ac->migratetype != MIGRATE_MOVABLE))
-			&& !gfp_pfmemalloc_allowed(gfp_mask)) {
-		page = __alloc_pages_direct_compact(gfp_mask, order,
-						alloc_flags, ac,
-						INIT_COMPACT_PRIORITY,
-						&compact_result);
-		if (page)
-			goto got_pg;
+**`/proc/<pid>/oom_score`** shows the same score scaled into the range 0 to 2000, in `proc_oom_score()`:
 
-		/*
-		 * Checks for costly allocations with __GFP_NORETRY, which
-		 * includes some THP page fault allocations
-		 */
-		if (costly_order && (gfp_mask & __GFP_NORETRY)) {
-			/*
-			 * If allocating entire pageblock(s) and compaction
-			 * failed because all zones are below low watermarks
-			 * or is prohibited because it recently failed at this
-			 * order, fail immediately unless the allocator has
-			 * requested compaction and reclaim retry.
-			 *
-			 * Reclaim is
-			 *  - potentially very expensive because zones are far
-			 *    below their low watermarks or this is part of very
-			 *    bursty high order allocations,
-			 *  - not guaranteed to help because isolate_freepages()
-			 *    may not iterate over freed pages as part of its
-			 *    linear scan, and
-			 *  - unlikely to make entire pageblocks free on its
-			 *    own.
-			 */
-			if (compact_result == COMPACT_SKIPPED ||
-			    compact_result == COMPACT_DEFERRED)
-				goto nopage;
+```c
+points = (OOM_SCORE_ADJ_MAX +
+	  badness * OOM_SCORE_ADJ_MAX / (long)totalpages) * 2 / 3;
+```
 
-			/*
-			 * Looks like reclaim/compaction is worth trying, but
-			 * sync compaction could be very expensive, so keep
-			 * using async compaction.
-			 */
-			compact_priority = INIT_COMPACT_PRIORITY;
-		}
-	}
+I checked the formula against the running kernel: a process with 1 GiB resident shows 862, 1062 and 1396 at `oom_score_adj` 200, 500 and 1000, exactly as computed. A process with almost no memory and `oom_score_adj` 0 shows 666, not 0.
 
-retry:
-	/* Ensure kswapd doesn't accidentally go to sleep as long as we loop */
-	if (alloc_flags & ALLOC_KSWAPD)
-		wake_all_kswapds(order, gfp_mask, ac);
+---
 
-	reserve_flags = __gfp_pfmemalloc_flags(gfp_mask);
-	if (reserve_flags)
-		alloc_flags = current_alloc_flags(gfp_mask, reserve_flags);
+#### A Real Selection
 
-	/*
-	 * Reset the nodemask and zonelist iterators if memory policies can be
-	 * ignored. These allocations are high priority and system rather than
-	 * user oriented.
-	 */
-	if (!(alloc_flags & ALLOC_CPUSET) || reserve_flags) {
-		ac->nodemask = NULL;
-		ac->preferred_zoneref = first_zones_zonelist(ac->zonelist,
-					ac->highest_zoneidx, ac->nodemask);
-	}
+---
 
-	/* Attempt with potentially adjusted zonelist and alloc_flags */
-	page = get_page_from_freelist(gfp_mask, order, alloc_flags, ac);
-	if (page)
-		goto got_pg;
+In the VM, process A holds 90 MiB with `oom_score_adj` 0, process B holds 40 MiB with `oom_score_adj` 500, and process C allocates until memory runs out:
 
-	/* Caller is not willing to reclaim, we can't balance anything */
-	if (!can_direct_reclaim)
-		goto nopage;
+![Badness of three processes in a VM with 264 MiB of RAM](../../assets/img/linux/oom-victim.svg)
 
-	/* Avoid recursion of direct reclaim */
-	if (current->flags & PF_MEMALLOC)
-		goto nopage;
+```text
+Out of memory: Killed process 89 (vmhog) total-vm:42132kB, anon-rss:41012kB, ... oom_score_adj:500
+Out of memory: Killed process 99 (vmhog) total-vm:132596kB, anon-rss:130216kB, ... oom_score_adj:0
+C exited with 137
+```
 
-	/* Try direct reclaim and then allocating */
-	page = __alloc_pages_direct_reclaim(gfp_mask, order, alloc_flags, ac,
-							&did_some_progress);
-	if (page)
-		goto got_pg;
+The first victim is **B, the smallest process**, because of its adjustment. C was causing the shortage, but it keeps running and allocates another 40 MiB. When memory runs out again, C is the largest and is killed, with exit status 137: 128 + 9, `SIGKILL`. A survives.
 
-	/* Try direct compaction and then allocating */
-	page = __alloc_pages_direct_compact(gfp_mask, order, alloc_flags, ac,
-					compact_priority, &compact_result);
-	if (page)
-		goto got_pg;
+---
 
-	/* Do not loop if specifically requested */
-	if (gfp_mask & __GFP_NORETRY)
-		goto nopage;
+### Reading an OOM Report
 
-	/*
-	 * Do not retry costly high order allocations unless they are
-	 * __GFP_RETRY_MAYFAIL
-	 */
-	if (costly_order && !(gfp_mask & __GFP_RETRY_MAYFAIL))
-		goto nopage;
+---
 
-	if (should_reclaim_retry(gfp_mask, order, ac, alloc_flags,
-				 did_some_progress > 0, &no_progress_loops))
-		goto retry;
+The report from the first kill in the VM, shortened. Each part answers a different question:
 
-	/*
-	 * It doesn't make any sense to retry for the compaction if the order-0
-	 * reclaim is not able to make any progress because the current
-	 * implementation of the compaction depends on the sufficient amount
-	 * of free memory (see __compaction_suitable)
-	 */
-	if (did_some_progress > 0 &&
-			should_compact_retry(ac, order, alloc_flags,
-				compact_result, &compact_priority,
-				&compaction_retries))
-		goto retry;
+```text
+vmhog invoked oom-killer: gfp_mask=0x140dca(GFP_HIGHUSER_MOVABLE|__GFP_ZERO|__GFP_COMP), order=0, oom_score_adj=0
+```
 
+**Who asked, and for what.** This line names the task that was allocating, not the victim. `GFP_HIGHUSER_MOVABLE` with order 0 is a normal page fault on user memory. `GFP_KERNEL` would be a kernel allocation. An order above 0 means contiguous pages.
 
-	/* Deal with possible cpuset update races before we start OOM killing */
-	if (check_retry_cpuset(cpuset_mems_cookie, ac))
-		goto retry_cpuset;
+```text
+Mem-Info:
+active_anon:56235 inactive_anon:0 ...
+active_file:0 inactive_file:0 ...
+slab_reclaimable:359 slab_unreclaimable:3888
+free:638 free_pcp:3686 free_cma:0
+```
 
-	/* Reclaim has failed us, start killing things */
-	page = __alloc_pages_may_oom(gfp_mask, order, ac, &did_some_progress);
-	if (page)
-		goto got_pg;
+**Where the memory is**, in pages. Here almost everything is anonymous memory, there is no page cache left to drop (`*_file:0`), and there is no swap. That explains why reclaim failed. If `slab_unreclaimable` is large, suspect a kernel memory leak, not a user process.
 
-	/* Avoid allocations with no watermarks from looping endlessly */
-	if (tsk_is_oom_victim(current) &&
-	    (alloc_flags & ALLOC_OOM ||
-	     (gfp_mask & __GFP_NOMEMALLOC)))
-		goto nopage;
+```text
+Node 0 DMA32 free:1520kB boost:0kB min:1908kB low:2384kB high:2860kB ... managed:254864kB
+Node 0 DMA32: 1*4kB (U) 2*8kB (ME) 3*16kB (UME) 1*32kB (E) 2*64kB (ME) 0*128kB 1*256kB (U) ... = 1508kB
+```
 
-	/* Retry as long as the OOM killer is making progress */
-	if (did_some_progress) {
-		no_progress_loops = 0;
-		goto retry;
-	}
+**Each zone against its watermarks.** Free memory (1520 kB) is below `min` (1908 kB), so ordinary allocations must not take more. The second line is the buddy allocator's free lists by block size, with the migrate types of the blocks: U unmovable, M movable, E reclaimable, H high-atomic reserve. When an order-3 allocation fails while plenty of 4 kB blocks are free, this line shows the fragmentation.
 
-nopage:
-	/* Deal with possible cpuset update races before we fail */
-	if (check_retry_cpuset(cpuset_mems_cookie, ac))
-		goto retry_cpuset;
+```text
+Node 0 active_anon:224940kB ... all_unreclaimable? no
+```
 
-	/*
-	 * Make sure that __GFP_NOFAIL request doesn't leak out and make sure
-	 * we always retry
-	 */
-	if (gfp_mask & __GFP_NOFAIL) {
-		/*
-		 * All existing users of the __GFP_NOFAIL are blockable, so warn
-		 * of any new users that actually require GFP_NOWAIT
-		 */
-		if (WARN_ON_ONCE(!can_direct_reclaim))
-			goto fail;
+In the second report, a few milliseconds later, `all_unreclaimable?` says **yes**: kswapd has failed 16 times in a row on this node.
 
-		/*
-		 * PF_MEMALLOC request from this context is rather bizarre
-		 * because we cannot reclaim anything and only can loop waiting
-		 * for somebody to do a work for us
-		 */
-		WARN_ON_ONCE(current->flags & PF_MEMALLOC);
+```text
+[  pid  ]   uid  tgid total_vm      rss rss_anon rss_file rss_shmem pgtables_bytes swapents oom_score_adj name
+[     88]     0    88    23383    23220    23052        1       167   229376        0             0 vmhog
+[     89]     0    89    10533    10421    10253        1       167   122880        0           500 vmhog
+[     99]     0    99    22612    22377    22209        1       167   221184        0             0 vmhog
+```
 
-		/*
-		 * non failing costly orders are a hard requirement which we
-		 * are not prepared for much so let's warn about these users
-		 * so that we can identify them and convert them to something
-		 * else.
-		 */
-		WARN_ON_ONCE(order > PAGE_ALLOC_COSTLY_ORDER);
+**The candidates**, in pages, with the values used in the score: `rss`, `swapents`, `pgtables_bytes` and `oom_score_adj`. This table is enabled by `vm.oom_dump_tasks`, on by default. With these columns you can recompute the choice by hand.
 
-		/*
-		 * Help non-failing allocations by giving them access to memory
-		 * reserves but do not use ALLOC_NO_WATERMARKS because this
-		 * could deplete whole memory reserves which would just make
-		 * the situation worse
-		 */
-		page = __alloc_pages_cpuset_fallback(gfp_mask, order, ALLOC_HARDER, ac);
-		if (page)
-			goto got_pg;
+```text
+oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/,task=vmhog,pid=89,uid=0
+Out of memory: Killed process 89 (vmhog) total-vm:42132kB, anon-rss:41012kB, file-rss:4kB, shmem-rss:668kB, UID:0 pgtables:120kB oom_score_adj:500
+```
 
-		cond_resched();
-		goto retry;
-	}
-fail:
-	warn_alloc(gfp_mask, ac->nodemask,
-			"page allocation failure: order:%u", order);
-got_pg:
-	return page;
-}
+**The decision.** `CONSTRAINT_NONE` and `global_oom` mean that the whole system was out of memory. In a memory cgroup OOM, this line says `CONSTRAINT_MEMCG` with the path in `oom_memcg=`, and the last line starts with `Memory cgroup out of memory`. The memory cgroup report on the laptop also printed the cgroup's limit and usage at the top:
+
+```text
+memory: usage 262144kB, limit 262144kB, failcnt 20
+swap: usage 0kB, limit 0kB, failcnt 0
+Memory cgroup stats for /user.slice/user-1000.slice/user@1000.service/app.slice/oomdemo.service:
 ```
 
 ---
 
-#### __alloc_pages_may_oom()
+### Memory Cgroups
 
 ---
 
-```c
-static inline struct page *
-__alloc_pages_may_oom(gfp_t gfp_mask, unsigned int order,
-	const struct alloc_context *ac, unsigned long *did_some_progress)
-{
-	struct oom_control oc = {
-		.zonelist = ac->zonelist,
-		.nodemask = ac->nodemask,
-		.memcg = NULL,
-		.gfp_mask = gfp_mask,
-		.order = order,
-	};
-	struct page *page;
+On a modern distribution, every service and container runs in its own cgroup. Most OOM kills in practice are cgroup OOM kills, not global ones. The cgroup v2 interface has three limits that behave very differently:
 
-	*did_some_progress = 0;
+| File | Effect when exceeded |
+|---|---|
+| `memory.max` | Reclaim inside the cgroup, then an OOM kill limited to the cgroup |
+| `memory.high` | Reclaim and **throttling**. Never an OOM kill |
+| `memory.low`, `memory.min` | Protection: reclaim takes memory from other cgroups first |
 
-	/*
-	 * Acquire the oom lock.  If that fails, somebody else is
-	 * making progress for us.
-	 */
-	if (!mutex_trylock(&oom_lock)) {
-		*did_some_progress = 1;
-		schedule_timeout_uninterruptible(1);
-		return NULL;
-	}
+I measured `memory.high` with a program that touches 256 MiB, run as a systemd unit with `MemoryHigh=128M` and no swap. Without the limit it finished in **0.13 s**. With the limit, it was still running after **4 minutes**, at 164 MiB:
 
-	/*
-	 * Go through the zonelist yet one more time, keep very high watermark
-	 * here, this is only to catch a parallel oom killing, we must fail if
-	 * we're still under heavy pressure. But make sure that this reclaim
-	 * attempt shall not depend on __GFP_DIRECT_RECLAIM && !__GFP_NORETRY
-	 * allocation which will never fail due to oom_lock already held.
-	 */
-	page = get_page_from_freelist((gfp_mask | __GFP_HARDWALL) &
-				      ~__GFP_DIRECT_RECLAIM, order,
-				      ALLOC_WMARK_HIGH|ALLOC_CPUSET, ac);
-	if (page)
-		goto out;
-
-	/* Coredumps can quickly deplete all memory reserves */
-	if (current->flags & PF_DUMPCORE)
-		goto out;
-	/* The OOM killer will not help higher order allocs */
-	if (order > PAGE_ALLOC_COSTLY_ORDER)
-		goto out;
-	/*
-	 * We have already exhausted all our reclaim opportunities without any
-	 * success so it is time to admit defeat. We will skip the OOM killer
-	 * because it is very likely that the caller has a more reasonable
-	 * fallback than shooting a random task.
-	 *
-	 * The OOM killer may not free memory on a specific node.
-	 */
-	if (gfp_mask & (__GFP_RETRY_MAYFAIL | __GFP_THISNODE))
-		goto out;
-	/* The OOM killer does not needlessly kill tasks for lowmem */
-	if (ac->highest_zoneidx < ZONE_NORMAL)
-		goto out;
-	if (pm_suspended_storage())
-		goto out;
-	/*
-	 * XXX: GFP_NOFS allocations should rather fail than rely on
-	 * other request to make a forward progress.
-	 * We are in an unfortunate situation where out_of_memory cannot
-	 * do much for this context but let's try it to at least get
-	 * access to memory reserved if the current task is killed (see
-	 * out_of_memory). Once filesystems are ready to handle allocation
-	 * failures more gracefully we should just bail out here.
-	 */
-
-	/* Exhausted what can be done so it's blame time */
-	if (out_of_memory(&oc) || WARN_ON_ONCE(gfp_mask & __GFP_NOFAIL)) {
-		*did_some_progress = 1;
-
-		/*
-		 * Help non-failing allocations by giving them access to memory
-		 * reserves
-		 */
-		if (gfp_mask & __GFP_NOFAIL)
-			page = __alloc_pages_cpuset_fallback(gfp_mask, order,
-					ALLOC_NO_WATERMARKS, ac);
-	}
-out:
-	mutex_unlock(&oom_lock);
-	return page;
-}
+```text
+high 2709
+oom 0
+oom_kill 0
+some avg10=83.90 avg60=84.71 avg300=45.50 total=189185454
+full avg10=83.90 avg60=84.71 avg300=45.50 total=189185454
 ```
 
+The kernel slowed the program down instead of killing it, and the program spent 84% of its time stalled on memory (the PSI `full` line). This is what the documentation promises: going over `memory.high` never invokes the OOM killer. It is useful when *something else* decides what to do, but on its own it can turn a memory leak into a service that hangs instead of restarting.
+
+**`memory.oom.group`** decides whether an OOM kills one process or the whole cgroup. I ran a shell with an idle `sleep` and a process that exceeds `memory.max`:
+
+| `memory.oom.group` | Killed | Left |
+|---|---|---|
+| 0 | The process that used the memory | `sh` and `sleep` keep running |
+| 1 | All three, after the log line `Tasks in ... are going to be killed due to memory.oom.group set` | Nothing |
+
+For a service whose processes depend on each other, such as a database with worker processes, killing one of them leaves the service broken but running. The group kill is usually better, followed by a restart. systemd sets the flag for `OOMPolicy=kill`.
+
+`memory.events` counts every event: `max`, `oom` and `oom_kill` for the cgroup, and `oom_group_kill`. It is the first thing to check when a container exits with code 137.
+
 ---
 
-#### out_of_memory()
+### Userspace OOM Daemons
 
 ---
 
-```c
-/**
- * out_of_memory - kill the "best" process when we run out of memory
- * @oc: pointer to struct oom_control
- *
- * If we run out of memory, we have the choice between either
- * killing a random task (bad), letting the system crash (worse)
- * OR try to be smart about which process to kill. Note that we
- * don't have to be perfect here, we just have to be good.
- */
-bool out_of_memory(struct oom_control *oc)
-{
-	unsigned long freed = 0;
+The kernel OOM killer acts late. Before memory is completely exhausted, a system can spend minutes reclaiming and re-reading the same pages from disk (*thrashing*), as unresponsive as if it had crashed. **Pressure Stall Information** (PSI, `/proc/pressure/memory` and `memory.pressure` per cgroup) measures exactly that: the share of time that tasks wait for memory.
 
-	if (oom_killer_disabled)
-		return false;
+Userspace daemons act on PSI before the kernel would:
 
-	if (!is_memcg_oom(oc)) {
-		blocking_notifier_call_chain(&oom_notify_list, 0, &freed);
-		if (freed > 0)
-			/* Got some memory back in the last second. */
-			return true;
-	}
+- **systemd-oomd** kills a whole cgroup when its pressure stays above a limit. On Ubuntu 24.04 the defaults are 60% for 20 s, and 50% for user sessions.
+- **earlyoom** acts on the amount of free memory and swap.
+- **lmkd** does the same job on Android.
 
-	/*
-	 * If current has a pending SIGKILL or is exiting, then automatically
-	 * select it.  The goal is to allow it to allocate so that it may
-	 * quickly exit and free its memory.
-	 */
-	if (task_will_free_mem(current)) {
-		mark_oom_victim(current);
-		wake_oom_reaper(current);
-		return true;
-	}
+These daemons follow their own rules, which are not always what you expect. During my `memory.high` test, `oomctl` showed my user session at 83% pressure for minutes, above its 50% limit, and **systemd-oomd did not kill anything**. Test your configuration under a real load before you rely on it.
 
-	/*
-	 * The OOM killer does not compensate for IO-less reclaim.
-	 * pagefault_out_of_memory lost its gfp context so we have to
-	 * make sure exclude 0 mask - all other users should have at least
-	 * ___GFP_DIRECT_RECLAIM to get here. But mem_cgroup_oom() has to
-	 * invoke the OOM killer even if it is a GFP_NOFS allocation.
-	 */
-	if (oc->gfp_mask && !(oc->gfp_mask & __GFP_FS) && !is_memcg_oom(oc))
-		return true;
+---
 
-	/*
-	 * Check if there were limitations on the allocation (only relevant for
-	 * NUMA and memcg) that may require different handling.
-	 */
-	oc->constraint = constrained_alloc(oc);
-	if (oc->constraint != CONSTRAINT_MEMORY_POLICY)
-		oc->nodemask = NULL;
-	check_panic_on_oom(oc);
+### OOM Policy for Embedded Systems
 
-	if (!is_memcg_oom(oc) && sysctl_oom_kill_allocating_task &&
-	    current->mm && !oom_unkillable_task(current) &&
-	    oom_cpuset_eligible(current, oc) &&
-	    current->signal->oom_score_adj != OOM_SCORE_ADJ_MIN) {
-		get_task_struct(current);
-		oc->chosen = current;
-		oom_kill_process(oc, "Out of memory (oom_kill_allocating_task)");
-		return true;
-	}
+---
 
-	select_bad_process(oc);
-	/* Found nothing?!?! */
-	if (!oc->chosen) {
-		dump_header(oc, NULL);
-		pr_warn("Out of memory and no killable processes...\n");
-		/*
-		 * If we got here due to an actual allocation at the
-		 * system level, we cannot survive this and will enter
-		 * an endless loop in the allocator. Bail out now.
-		 */
-		if (!is_sysrq_oom(oc) && !is_memcg_oom(oc))
-			panic("System is deadlocked on memory\n");
-	}
-	if (oc->chosen && oc->chosen != (void *)-1UL)
-		oom_kill_process(oc, !is_memcg_oom(oc) ? "Out of memory" :
-				 "Memory cgroup out of memory");
-	return !!oc->chosen;
-}
+Embedded Linux devices usually have no swap, little RAM and nobody watching the console. The defaults are designed for servers and desktops. Choose the behaviour deliberately:
+
+| Decision | Options |
+|---|---|
+| Fail early or kill late? | `overcommit_memory=2` makes allocations fail cleanly. Without swap, raise `overcommit_ratio` or set `overcommit_kbytes`, or half the RAM is wasted |
+| What must never die? | `oom_score_adj=-1000` for the watchdog daemon and the process that keeps the device reachable. Never for something that can leak memory, because the kernel then has to kill everything else |
+| What should die first? | Positive `oom_score_adj` for restartable, non-critical processes such as a web UI |
+| Kill or reboot? | `vm.panic_on_oom=1` with `kernel.panic=5` reboots in 5 seconds instead of continuing in an unknown state. Add a hardware watchdog for hangs that never reach the OOM killer |
+| Limit each service | Run services in cgroups with `memory.max`, so that one leak kills one service, not a random process |
+| Get more memory | `zram`: compressed swap in RAM, typically 2:1 to 3:1 for anonymous memory |
+| Keep atomic allocations working | Increase `vm.min_free_kbytes` if network or Wi-Fi drivers log `page allocation failure` in interrupt context |
+
+In the VM, `panic_on_oom=1` ended the test with:
+
+```text
+vmhog invoked oom-killer: gfp_mask=0x140dca(GFP_HIGHUSER_MOVABLE|__GFP_ZERO|__GFP_COMP), order=0, oom_score_adj=0
+Kernel panic - not syncing: Out of memory: system-wide panic_on_oom is enabled
 ```
 
----
-
-#### select_bad_process()
+Save the log before the reboot if you can, with `pstore` or `ramoops`. Otherwise the only evidence of the OOM disappears with the reboot.
 
 ---
 
-```c
-/*
- * Simple selection loop. We choose the process with the highest number of
- * 'points'. In case scan was aborted, oc->chosen is set to -1.
- */
-static void select_bad_process(struct oom_control *oc)
-{
-	oc->chosen_points = LONG_MIN;
-
-	if (is_memcg_oom(oc))
-		mem_cgroup_scan_tasks(oc->memcg, oom_evaluate_task, oc);
-	else {
-		struct task_struct *p;
-
-		rcu_read_lock();
-		for_each_process(p)
-			if (oom_evaluate_task(p, oc))
-				break;
-		rcu_read_unlock();
-	}
-}
-```
+### Debugging Checklist
 
 ---
 
-#### oom_evaluate_task()
+| Question | Where to look |
+|---|---|
+| Was a process OOM-killed? | `dmesg` or `journalctl -k`: `Killed process`. Exit status 137 |
+| Global or cgroup OOM? | `constraint=` in the `oom-kill:` line. `memory.events` of the cgroup |
+| What was the memory used for? | The `Mem-Info` block: anonymous, file, slab, shmem |
+| Why was that process chosen? | The task table, and `/proc/<pid>/oom_score` before the event |
+| Was it fragmentation, not exhaustion? | `page allocation failure: order:N`, the buddy lines, `/proc/buddyinfo` |
+| Is the system thrashing without an OOM? | `/proc/pressure/memory`, `vmstat 1` (`si`, `so`, `bi`) |
+| Is the kernel leaking? | `slab_unreclaimable` growing, `slabtop`, `/proc/meminfo` `SUnreclaim` |
+| Is overcommit refusing allocations? | `__vm_enough_memory` in the kernel log, `Committed_AS` against `CommitLimit` |
 
 ---
 
-```c
-static int oom_evaluate_task(struct task_struct *task, void *arg)
-{
-	struct oom_control *oc = arg;
-	long points;
-
-	if (oom_unkillable_task(task))
-		goto next;
-
-	/* p may not have freeable memory in nodemask */
-	if (!is_memcg_oom(oc) && !oom_cpuset_eligible(task, oc))
-		goto next;
-
-	/*
-	 * This task already has access to memory reserves and is being killed.
-	 * Don't allow any other task to have access to the reserves unless
-	 * the task has MMF_OOM_SKIP because chances that it would release
-	 * any memory is quite low.
-	 */
-	if (!is_sysrq_oom(oc) && tsk_is_oom_victim(task)) {
-		if (test_bit(MMF_OOM_SKIP, &task->signal->oom_mm->flags))
-			goto next;
-		goto abort;
-	}
-
-	/*
-	 * If task is allocating a lot of memory and has been marked to be
-	 * killed first if it triggers an oom, then select it.
-	 */
-	if (oom_task_origin(task)) {
-		points = LONG_MAX;
-		goto select;
-	}
-
-	points = oom_badness(task, oc->totalpages);
-	if (points == LONG_MIN || points < oc->chosen_points)
-		goto next;
-
-select:
-	if (oc->chosen)
-		put_task_struct(oc->chosen);
-	get_task_struct(task);
-	oc->chosen = task;
-	oc->chosen_points = points;
-next:
-	return 0;
-abort:
-	if (oc->chosen)
-		put_task_struct(oc->chosen);
-	oc->chosen = (void *)-1UL;
-	return 1;
-}
-```
+### Summary
 
 ---
 
-#### oom_badness()
+1. `malloc()` reserves address space, and pages are allocated on first touch. With the default heuristic, only absurd single requests fail.
+2. The allocator wakes kswapd, compacts, reclaims and retries before it considers an OOM kill. Large contiguous allocations fail instead of killing.
+3. The victim is the process that owns the most memory (RSS, swap and page tables) after `oom_score_adj`. CPU time, age and root privileges play no part.
+4. `oom_score_adj` can make a small process the victim, as the VM test showed.
+5. The OOM report tells you who allocated, where the memory went, the zone watermarks, every candidate's score and the constraint.
+6. In cgroups, `memory.max` kills, `memory.high` only throttles, and `memory.oom.group` kills the whole group.
+7. PSI and userspace daemons can act before the system thrashes, but test them.
+8. On embedded devices, choose fail early, kill, or reboot deliberately, and limit each service with a cgroup.
 
 ---
 
-```c
-/**
- * oom_badness - heuristic function to determine which candidate task to kill
- * @p: task struct of which task we should calculate
- * @totalpages: total present RAM allowed for page allocation
- *
- * The heuristic for determining which task to kill is made to be as simple and
- * predictable as possible.  The goal is to return the highest value for the
- * task consuming the most memory to avoid subsequent oom failures.
- */
-long oom_badness(struct task_struct *p, unsigned long totalpages)
-{
-	long points;
-	long adj;
-
-	if (oom_unkillable_task(p))
-		return LONG_MIN;
-
-	p = find_lock_task_mm(p);
-	if (!p)
-		return LONG_MIN;
-
-	/*
-	 * Do not even consider tasks which are explicitly marked oom
-	 * unkillable or have been already oom reaped or the are in
-	 * the middle of vfork
-	 */
-	adj = (long)p->signal->oom_score_adj;
-	if (adj == OOM_SCORE_ADJ_MIN ||
-			test_bit(MMF_OOM_SKIP, &p->mm->flags) ||
-			in_vfork(p)) {
-		task_unlock(p);
-		return LONG_MIN;
-	}
-
-	/*
-	 * The baseline for the badness score is the proportion of RAM that each
-	 * task's rss, pagetable and swap space use.
-	 */
-	points = get_mm_rss(p->mm) + get_mm_counter(p->mm, MM_SWAPENTS) +
-		mm_pgtables_bytes(p->mm) / PAGE_SIZE;
-	task_unlock(p);
-
-	/* Normalize to oom_score_adj units */
-	adj *= totalpages / 1000;
-	points += adj;
-
-	return points;
-}
-
-```
+### References
 
 ---
 
-#### oom_kill_process()
-
----
-
-```c
-static void oom_kill_process(struct oom_control *oc, const char *message)
-{
-	struct task_struct *victim = oc->chosen;
-	struct mem_cgroup *oom_group;
-	static DEFINE_RATELIMIT_STATE(oom_rs, DEFAULT_RATELIMIT_INTERVAL,
-					      DEFAULT_RATELIMIT_BURST);
-
-	/*
-	 * If the task is already exiting, don't alarm the sysadmin or kill
-	 * its children or threads, just give it access to memory reserves
-	 * so it can die quickly
-	 */
-	task_lock(victim);
-	if (task_will_free_mem(victim)) {
-		mark_oom_victim(victim);
-		wake_oom_reaper(victim);
-		task_unlock(victim);
-		put_task_struct(victim);
-		return;
-	}
-	task_unlock(victim);
-
-	if (__ratelimit(&oom_rs))
-		dump_header(oc, victim);
-
-	/*
-	 * Do we need to kill the entire memory cgroup?
-	 * Or even one of the ancestor memory cgroups?
-	 * Check this out before killing the victim task.
-	 */
-	oom_group = mem_cgroup_get_oom_group(victim, oc->memcg);
-
-	__oom_kill_process(victim, message);
-
-	/*
-	 * If necessary, kill all tasks in the selected memory cgroup.
-	 */
-	if (oom_group) {
-		mem_cgroup_print_oom_group(oom_group);
-		mem_cgroup_scan_tasks(oom_group, oom_kill_memcg_member,
-				      (void*)message);
-		mem_cgroup_put(oom_group);
-	}
-}
-```
+[1] Linux source, 7.4-rc (December 2026): `mm/oom_kill.c` (`out_of_memory`, `oom_badness`, `check_panic_on_oom`, `queue_oom_reaper`), `mm/page_alloc.c` (`__alloc_pages_slowpath`, `__alloc_pages_may_oom`), `mm/util.c` (`__vm_enough_memory`), `mm/show_mem.c`, `mm/internal.h`, `include/linux/mmzone.h`, `fs/proc/base.c` (`proc_oom_score`, `__set_oom_adj`). https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git \
+[2] Linux kernel documentation, "Overcommit Accounting". https://docs.kernel.org/mm/overcommit-accounting.html \
+[3] Linux kernel documentation, "Control Group v2", section "Memory". https://docs.kernel.org/admin-guide/cgroup-v2.html \
+[4] Linux kernel documentation, "PSI - Pressure Stall Information". https://docs.kernel.org/accounting/psi.html \
+[5] Linux kernel documentation, "Documentation for /proc/sys/vm/". https://docs.kernel.org/admin-guide/sysctl/vm.html \
+[6] `systemd-oomd.service(8)`, `oomd.conf(5)`, `systemd.resource-control(5)`. https://www.freedesktop.org/software/systemd/man/ \
+[7] M. Gorman, *Understanding the Linux Virtual Memory Manager*, Prentice Hall, 2004, chapter 13 "Out Of Memory Management". The Linux 2.4 design, for history.
