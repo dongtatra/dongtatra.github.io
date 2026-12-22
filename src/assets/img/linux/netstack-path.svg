@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="The receive and transmit paths of one UDP datagram through Linux 7.0 with a virtio-net card, as recorded by ftrace: on receive a hard interrupt schedules NAPI, the NET_RX softirq polls the driver, GRO, the list receive path, IP and UDP queue the packet on the socket and wake the reader; on transmit udp_sendmsg builds the skb, IP output and netfilter run, the qdisc and the driver place it on the ring and notify the device">
+  <rect x="0.5" y="0.5" width="999" height="699" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4d4d4d"/></marker></defs>
+  <text x="24" y="30" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">One UDP datagram through Linux 7.0, as ftrace recorded it</text>
+  <text x="24" y="50" font-size="11" text-anchor="start" font-weight="400" fill="#727272">virtio-net in a QEMU/KVM guest. Function names are the traced calls, top to bottom in the order they ran. Times include tracing overhead.</text>
+  <text x="270.0" y="84" font-size="12.5" text-anchor="middle" font-weight="700" fill="#282828">Receive: from the interrupt to recvfrom()</text>
+  <rect x="64" y="98" width="412" height="22" rx="3" fill="#4d4d4d" stroke="#4d4d4d" stroke-width="1.2"/>
+  <text x="74" y="113" font-size="10.5" text-anchor="start" font-weight="700" fill="#ffffff">hard IRQ</text>
+  <text x="472" y="113" font-size="10" text-anchor="end" font-weight="400" fill="#d9d9d9">MSI-X vector virtio0-input.0</text>
+  <rect x="70" y="128" width="400" height="24" rx="3" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="144" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">vring_interrupt</text>
+  <line x1="270.0" y1="152" x2="270.0" y2="158" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="158" width="400" height="24" rx="3" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="174" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">skb_recv_done</text>
+  <text x="462" y="174" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">virtio-net callback</text>
+  <line x1="270.0" y1="182" x2="270.0" y2="188" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="188" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="204" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">__napi_schedule</text>
+  <text x="462" y="204" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">mask further IRQs</text>
+  <line x1="270.0" y1="212" x2="270.0" y2="218" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="218" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="234" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">__raise_softirq_irqoff</text>
+  <text x="462" y="234" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">NET_RX_SOFTIRQ</text>
+  <line x1="270.0" y1="242" x2="270.0" y2="248" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="64" y="248" width="412" height="22" rx="3" fill="#4d4d4d" stroke="#4d4d4d" stroke-width="1.2"/>
+  <text x="74" y="263" font-size="10.5" text-anchor="start" font-weight="700" fill="#ffffff">softirq NET_RX</text>
+  <text x="472" y="263" font-size="10" text-anchor="end" font-weight="400" fill="#d9d9d9">same CPU</text>
+  <rect x="70" y="278" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="294" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">net_rx_action</text>
+  <text x="462" y="294" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">budget 300 / 2 ms</text>
+  <line x1="270.0" y1="302" x2="270.0" y2="308" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="308" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="324" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">__napi_poll</text>
+  <text x="462" y="324" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">weight 64</text>
+  <line x1="270.0" y1="332" x2="270.0" y2="338" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="338" width="400" height="24" rx="3" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="354" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">virtnet_poll → receive_buf</text>
+  <text x="462" y="354" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">reclaims TX too</text>
+  <line x1="270.0" y1="362" x2="270.0" y2="368" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="368" width="400" height="24" rx="3" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="384" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">receive_mergeable → page_to_skb</text>
+  <text x="462" y="384" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">build the skb</text>
+  <line x1="270.0" y1="392" x2="270.0" y2="398" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="398" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="414" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">gro_receive_skb → dev_gro_receive</text>
+  <text x="462" y="414" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">try to merge</text>
+  <line x1="270.0" y1="422" x2="270.0" y2="428" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="428" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="444" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">napi_complete_done</text>
+  <text x="462" y="444" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">flush GRO, re-arm IRQ</text>
+  <line x1="270.0" y1="452" x2="270.0" y2="458" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="458" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="474" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">netif_receive_skb_list_internal</text>
+  <text x="462" y="474" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">taps, tc ingress</text>
+  <line x1="270.0" y1="482" x2="270.0" y2="488" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="488" width="400" height="24" rx="3" fill="#ffffff" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="504" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ip_list_rcv → ip_sublist_rcv</text>
+  <text x="462" y="504" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">PREROUTING</text>
+  <line x1="270.0" y1="512" x2="270.0" y2="518" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="518" width="400" height="24" rx="3" fill="#ffffff" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="534" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ip_route_input_noref</text>
+  <text x="462" y="534" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">local or forward?</text>
+  <line x1="270.0" y1="542" x2="270.0" y2="548" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="548" width="400" height="24" rx="3" fill="#ffffff" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="564" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ip_local_deliver(_finish)</text>
+  <text x="462" y="564" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">INPUT</text>
+  <line x1="270.0" y1="572" x2="270.0" y2="578" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="578" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="594" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">udp_rcv → __udp4_lib_rcv</text>
+  <text x="462" y="594" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">socket lookup</text>
+  <line x1="270.0" y1="602" x2="270.0" y2="608" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="608" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="624" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">__udp_enqueue_schedule_skb</text>
+  <text x="462" y="624" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">rcvbuf check</text>
+  <line x1="270.0" y1="632" x2="270.0" y2="638" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="70" y="638" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="80" y="654" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sock_def_readable</text>
+  <text x="462" y="654" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">wake recvfrom()</text>
+  <text x="740.0" y="84" font-size="12.5" text-anchor="middle" font-weight="700" fill="#282828">Transmit: from sendto() to the ring</text>
+  <rect x="534" y="98" width="412" height="22" rx="3" fill="#4d4d4d" stroke="#4d4d4d" stroke-width="1.2"/>
+  <text x="544" y="113" font-size="10.5" text-anchor="start" font-weight="700" fill="#ffffff">process context</text>
+  <text x="942" y="113" font-size="10" text-anchor="end" font-weight="400" fill="#d9d9d9">sendto() system call</text>
+  <rect x="540" y="128" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="144" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">udp_sendmsg</text>
+  <line x1="740.0" y1="152" x2="740.0" y2="158" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="158" width="400" height="24" rx="3" fill="#ffffff" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="174" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ip_route_output_flow</text>
+  <text x="932" y="174" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">route lookup</text>
+  <line x1="740.0" y1="182" x2="740.0" y2="188" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="188" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="204" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ip_make_skb</text>
+  <text x="932" y="204" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">copy data into an skb</text>
+  <line x1="740.0" y1="212" x2="740.0" y2="218" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="218" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="234" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">udp_send_skb → ip_send_skb</text>
+  <text x="932" y="234" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">UDP header, checksum</text>
+  <line x1="740.0" y1="242" x2="740.0" y2="248" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="248" width="400" height="24" rx="3" fill="#ffffff" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="264" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">__ip_local_out</text>
+  <text x="932" y="264" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">OUTPUT hook</text>
+  <line x1="740.0" y1="272" x2="740.0" y2="278" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="278" width="400" height="24" rx="3" fill="#ffffff" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="294" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ip_output</text>
+  <text x="932" y="294" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">POSTROUTING hook</text>
+  <line x1="740.0" y1="302" x2="740.0" y2="308" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="308" width="400" height="24" rx="3" fill="#ffffff" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="324" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ip_finish_output2</text>
+  <text x="932" y="324" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">neighbour: MAC address</text>
+  <line x1="740.0" y1="332" x2="740.0" y2="338" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="338" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="354" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">__dev_queue_xmit</text>
+  <text x="932" y="354" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">tc egress, qdisc</text>
+  <line x1="740.0" y1="362" x2="740.0" y2="368" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="368" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="384" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sch_direct_xmit</text>
+  <text x="932" y="384" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">queue empty: bypass</text>
+  <line x1="740.0" y1="392" x2="740.0" y2="398" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="398" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="414" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">validate_xmit_skb</text>
+  <text x="932" y="414" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">GSO, checksum</text>
+  <line x1="740.0" y1="422" x2="740.0" y2="428" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="428" width="400" height="24" rx="3" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="444" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">dev_hard_start_xmit</text>
+  <line x1="740.0" y1="452" x2="740.0" y2="458" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="458" width="400" height="24" rx="3" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="474" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">start_xmit → xmit_skb</text>
+  <text x="932" y="474" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">virtio-net ndo_start_xmit</text>
+  <line x1="740.0" y1="482" x2="740.0" y2="488" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="488" width="400" height="24" rx="3" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="504" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">virtqueue_add_outbuf</text>
+  <text x="932" y="504" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">descriptor on the ring</text>
+  <line x1="740.0" y1="512" x2="740.0" y2="518" stroke="#4d4d4d" stroke-width="1" marker-end="url(#ar)"/>
+  <rect x="540" y="518" width="400" height="24" rx="3" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="550" y="534" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">virtqueue_kick_prepare</text>
+  <text x="932" y="534" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">notify the device</text>
+  <text x="540" y="562" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">The skb is freed later, when the device reports</text>
+  <text x="540" y="578" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">the descriptor done: virtnet_poll() → free_old_xmit()</text>
+  <text x="540" y="606" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Over veth there is no interrupt: __dev_queue_xmit()</text>
+  <text x="540" y="622" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">runs the receiver's softirq inline, with process_backlog()</text>
+  <text x="540" y="638" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">in place of a driver poll function.</text>
+  <rect x="540" y="666" width="14" height="14" rx="2" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="560" y="677" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828">driver</text>
+  <rect x="680" y="666" width="14" height="14" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="700" y="677" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828">core and UDP</text>
+  <rect x="820" y="666" width="14" height="14" rx="2" fill="#ffffff" stroke="#606060" stroke-width="1.2"/>
+  <text x="840" y="677" font-size="10.5" text-anchor="start" font-weight="400" fill="#282828">IP</text>
+</svg>

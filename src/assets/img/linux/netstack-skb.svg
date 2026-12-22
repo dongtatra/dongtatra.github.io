@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 430" width="1000" height="430" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="An sk_buff of 232 bytes holds metadata and the offsets head, data, tail and end into a separate data buffer: headroom, the packet headers and payload, tailroom, then a 320-byte skb_shared_info with the page fragments. skb_push and skb_pull move data, skb_put moves tail">
+  <rect x="0.5" y="0.5" width="999" height="429" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4d4d4d"/></marker></defs>
+  <text x="24" y="30" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">An sk_buff is metadata; the packet lives in a separate buffer</text>
+  <text x="24" y="50" font-size="11" text-anchor="start" font-weight="400" fill="#727272">Sizes from the BTF of Linux 7.0 on x86-64. On 64-bit kernels tail and end are 32-bit offsets from head, not pointers.</text>
+  <rect x="40" y="80" width="230" height="300" rx="4" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="155" y="102" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">struct sk_buff: 232 bytes</text>
+  <text x="52" y="128" font-size="10" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">next, prev / rbnode</text>
+  <text x="52" y="151" font-size="10" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sk</text>
+  <text x="258" y="151" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">owning socket</text>
+  <text x="52" y="174" font-size="10" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">dev</text>
+  <text x="258" y="174" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">net_device</text>
+  <text x="52" y="197" font-size="10" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">cb[48]</text>
+  <text x="258" y="197" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">per-layer scratch</text>
+  <text x="52" y="220" font-size="10" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">_skb_refdst</text>
+  <text x="258" y="220" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">route</text>
+  <text x="52" y="243" font-size="10" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">len, data_len</text>
+  <text x="258" y="243" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">bytes; in frags</text>
+  <text x="52" y="266" font-size="10" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">protocol, mark, hash</text>
+  <text x="52" y="289" font-size="10" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">*_header (mac, network, transport)</text>
+  <text x="52" y="312" font-size="10" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">tail @188, end @192</text>
+  <text x="258" y="312" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">u32 offsets</text>
+  <text x="52" y="335" font-size="10" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">head @200, data @208</text>
+  <text x="258" y="335" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">pointers</text>
+  <text x="52" y="358" font-size="10" text-anchor="start" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">truesize, users</text>
+  <text x="258" y="358" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">memory, refcount</text>
+  <rect x="360" y="210" width="90" height="54" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="405.0" y="241.0" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">headroom</text>
+  <rect x="450" y="210" width="60" height="54" rx="2" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="480.0" y="241.0" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">Ethernet</text>
+  <rect x="510" y="210" width="60" height="54" rx="2" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="540.0" y="241.0" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">IP</text>
+  <rect x="570" y="210" width="44" height="54" rx="2" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="592.0" y="241.0" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">UDP</text>
+  <rect x="614" y="210" width="120" height="54" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="674.0" y="241.0" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">payload</text>
+  <rect x="734" y="210" width="80" height="54" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="774.0" y="241.0" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">tailroom</text>
+  <rect x="814" y="210" width="150" height="54" rx="2" fill="#4d4d4d" stroke="#606060" stroke-width="1.2"/>
+  <text x="889.0" y="234.0" font-size="10.5" text-anchor="middle" font-weight="700" fill="#ffffff">skb_shared_info</text>
+  <text x="889.0" y="248.0" font-size="10.5" text-anchor="middle" font-weight="400" fill="#ffffff">320 bytes: frags[]</text>
+  <line x1="360" y1="164" x2="360" y2="210" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="360" y="158" font-size="11" text-anchor="middle" font-weight="700" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">head</text>
+  <line x1="450" y1="164" x2="450" y2="210" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="450" y="158" font-size="11" text-anchor="middle" font-weight="700" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">data</text>
+  <line x1="734" y1="164" x2="734" y2="210" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="734" y="158" font-size="11" text-anchor="middle" font-weight="700" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">tail</text>
+  <line x1="814" y1="164" x2="814" y2="210" stroke="#4d4d4d" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="814" y="158" font-size="11" text-anchor="middle" font-weight="700" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">end</text>
+  <text x="360" y="286" font-size="10" text-anchor="start" font-weight="400" fill="#727272">the buffer: kmalloc() or a page fragment</text>
+  <line x1="270" y1="290" x2="356" y2="237.0" stroke="#606060" stroke-width="1.2" marker-end="url(#ar)" stroke-dasharray="4 3"/>
+  <text x="360" y="330" font-size="10.5" text-anchor="start" font-weight="700" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">skb_push(skb, n)</text>
+  <text x="500" y="330" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">data -= n: prepend a header (TX)</text>
+  <text x="670" y="330" font-size="10.5" text-anchor="start" font-weight="700" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">skb_pull(skb, n)</text>
+  <text x="810" y="330" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">data += n: strip a header (RX)</text>
+  <text x="360" y="352" font-size="10.5" text-anchor="start" font-weight="700" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">skb_put(skb, n)</text>
+  <text x="500" y="352" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">tail += n: append data</text>
+  <text x="670" y="352" font-size="10.5" text-anchor="start" font-weight="700" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">skb_reserve(skb, n)</text>
+  <text x="810" y="352" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">data and tail += n: make headroom</text>
+  <text x="360" y="388" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">len = tail − data + data_len. Paged data (GSO, GRO, zero copy) sits in frags[], not between data and tail.</text>
+</svg>
