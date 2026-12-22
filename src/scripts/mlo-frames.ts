@@ -5,6 +5,7 @@ export interface Frame {
 	src: string;
 	dst: string;
 	info: string;
+	no?: number; // frame number in the published capture, shown instead of the position
 	time?: string; // seconds since the first frame, shown instead of the length
 	focus?: string; // start of the label of the field to select first
 	hex: string;
