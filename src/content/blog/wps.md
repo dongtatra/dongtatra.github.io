@@ -1,6 +1,6 @@
 ---
 title: 'Wi-Fi Protected Setup (WPS): How It Works and Why It Failed'
-description: 'WPS explained from the inside: Enrollee and Registrar roles, the M1 to M8 exchange, push button and PIN, the Beacon element decoded, why 8 digits need only 11,000 guesses, Pixie Dust, WPA3 and 6 GHz limits, hostapd and OpenWrt configuration, troubleshooting, and what to use instead.'
+description: 'WPS explained from the inside: Enrollee and Registrar roles, the M1 to M8 exchange, push button and PIN, the Beacon element decoded, a full push-button exchange decoded frame by frame with real cryptography, why 8 digits need only 11,000 guesses, Pixie Dust, WPA3 and 6 GHz limits, hostapd and OpenWrt configuration, troubleshooting, and what to use instead.'
 pubDate: 'December 16 2026'
 heroImage: '../../assets/hero/wps.jpg'
 category: 'Wi-Fi'
@@ -98,7 +98,7 @@ A client that wants WPS associates without any security, with a WPS element in i
 
 ---
 
-The two sides exchange Diffie-Hellman public keys in group 5, 1536 bits. From the shared secret they derive the session keys: [1]
+The two sides exchange Diffie-Hellman public keys in group 5, 1536 bits. [10] From the shared secret they derive the session keys: [1]
 
 $$
 \text{DHKey} = \text{SHA256}(g^{AB} \bmod p)
@@ -169,6 +169,262 @@ So PBC has **encryption but no authentication**. It relies on time and place:
 - The client makes the same check in the other direction. If it sees two unrelated APs in push-button mode, it stops.
 
 Overlap detection catches accidents, and a careless attacker. It does not stop someone who waits for the button and is the only one heard. In a house the risk is small, since an attacker must be nearby in the right two minutes. In a shop or an apartment block with a button anyone can reach, it is a real one.
+
+---
+
+### The Messages, Byte by Byte
+
+---
+
+This section follows one push-button exchange through the air, from the Beacon to the first frame of the WPA2 handshake. A printer with a physical WPS button joins an AP that behaves like hostapd. The printer has no display, which matters for the key it will receive.
+
+![The 23 frames of a WPS push-button exchange, with the time of each frame](../../assets/img/wifi/wps-messages.svg)
+
+| Device | Address | Role |
+|---|---|---|
+| Access point | `02:00:00:00:0a:01` | Registrar, SSID `HomeNet`, WPA2-Personal |
+| Printer | `02:00:00:00:0c:01` | Enrollee, physical push button, no display |
+
+The viewer shows 23 frames in the layout of a protocol analyser. Choose a frame, then a field: its bytes are marked, and the line below gives the Wireshark field name. You can also click on a byte.
+
+<figure class="explainer" data-explainer="packets" data-frames="wps"></figure>
+
+You can open the same frames in Wireshark: [wps-example.pcap](/captures/wps-example.pcap).
+
+These are **constructed examples, not a recording**. I built them from the hostapd source [1] and the Wireshark dissectors [9], and Wireshark decodes all 23 frames without a warning. Unlike the other examples on this blog, **the cryptography is real**: the Diffie-Hellman keys, the derived keys, every Authenticator, all four hashes and the AES encryption are computed exactly as hostapd computes them. You can check this yourself at the end of the section. Acknowledgements are left out, and so are the two Authentication frames before frame 22.
+
+---
+
+#### Frames 1 to 3: Finding a Registrar
+
+---
+
+The WPS element in the Beacon is 49 bytes long once the button is pressed:
+
+| Bytes | Attribute | Meaning |
+|---|---|---|
+| `10 4a 00 01 10` | Version | 0x10, kept for old devices |
+| `10 44 00 01 02` | WPS State | 2 = configured |
+| `10 41 00 01 01` | Selected Registrar | A method is active now |
+| `10 12 00 02 00 04` | Device Password ID | 4 = push button |
+| `10 53 00 02 02 80` | Selected Registrar Config Methods | Virtual push button |
+| `10 49 00 0e 00 37 2a` | Vendor Extension, Wi-Fi Alliance | Its subelements follow |
+| `00 01 20` | Version2 | 2.0 |
+| `01 06 ff ff ff ff ff ff` | **AuthorizedMACs** | Any device may enrol |
+
+The last subelement is missing from the hand-made example near the start of this post. WPS 2.0 lets the AP list the MAC addresses it expects. For a PIN entered for a known client, that is the client's address. For the push button, hostapd writes the broadcast address, because it cannot know which device will answer. [1]
+
+The printer's Probe Request (frame 2) says what it wants before it associates. **Request Type** is 1 (an Enrollee), **Device Password ID** is 4, and the Wi-Fi Alliance extension carries **Request to Enroll**. It also carries **UUID-E**, and this is the field that overlap detection uses. hostapd records every push-button Probe Request of the last 120 seconds and counts the distinct UUID-E values. [1] A dual-band printer that probes on both bands is still one device. Two printers are an overlap.
+
+The Probe Response (frame 3) adds the AP's own description and two useful details:
+
+- **Response Type 3** means "AP". A Registrar that is not an AP would send 2.
+- **Config Methods `0x0000`** lists what the AP offers to an *external* Registrar. The value comes from `config_methods` minus the push-button bits, so zero here means that no PIN or label method is announced. This is a good sign on an AP you check, but not proof: the field reflects the configuration, not whether `ap_pin` is set.
+
+---
+
+#### Frames 4 to 7: An Open Association to a Protected Network
+
+---
+
+The Beacon has the Privacy bit and an RSN element for WPA2-PSK. Yet the Association Request in frame 6 has **no RSN element**. It has a 26-byte WPS element instead:
+
+```text
+dd 18 00 50 f2 04         vendor element, WPS
+  10 4a 00 01 10          Version 1.0
+  10 3a 00 01 01          Request Type = Enrollee, open 802.1X
+  10 49 00 06 00 37 2a    Wi-Fi Alliance extension
+     00 01 20             Version2 = 2.0
+```
+
+hostapd accepts this only because WPS is enabled and the element is present. It marks the station as a WPS station, ignores RSN for it, and the port stays closed: the printer can exchange EAPOL frames and nothing else. [1] The Association Response (frame 7) answers with its own WPS element, Response Type 3.
+
+If you see a client on a WPA2 network associate without an RSN element, look for this WPS element before you suspect a bug.
+
+---
+
+#### Frames 8 to 10: EAP Starts
+
+---
+
+**There is no EAPOL-Start.** The printer announced Version2 in frame 6, so hostapd sends the EAP Identity Request at once. For a station without Version2 it waits for EAPOL-Start, because some WPS 1.0 devices did not expect the AP to speak first. [1] The diagram earlier in this post includes EAPOL-Start, which is the order you see with such devices.
+
+The identity in frame 9 is the switch that selects WPS:
+
+| Identity | Meaning |
+|---|---|
+| `WFA-SimpleConfig-Enrollee-1-0` | I want to receive settings |
+| `WFA-SimpleConfig-Registrar-1-0` | I am an external Registrar and want to configure the AP |
+
+Frame 10 then starts the method. Every WPS message has the same 10-byte header after the EAP Code, Identifier and Length:
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| `fe` | Type | 254 = Expanded Type |
+| `00 37 2a` | Vendor-Id | Wi-Fi Alliance |
+| `00 00 00 01` | Vendor-Type | 1 = SimpleConfig |
+| `01` | Op-Code | 1 = WSC_Start, 4 = WSC_MSG, 5 = WSC_Done, 2 = WSC_ACK, 3 = WSC_NACK |
+| `00` | Flags | No fragments, no Length field |
+
+Two smaller details: the AP sends 802.1X version 2 and the printer answers with version 1, which is the wpa_supplicant default and causes no problem. And every EAPOL frame is a QoS Data frame with **TID 7**, the voice access category. It is not encrypted: the Protected bit is 0 in all of them.
+
+---
+
+#### Frames 11 and 12: M1 and M2
+
+---
+
+M1 is 409 bytes of attributes and M2 is 416. Most of it is the 192-byte public key and the device description. The fields that decide the outcome are few:
+
+| Attribute | M1 (printer) | M2 (AP) |
+|---|---|---|
+| Nonce | Enrollee Nonce `80c268e7…` | Enrollee Nonce repeated, Registrar Nonce `55122e6c…` |
+| Public Key | `774365e1…`, 192 bytes | Its own, 192 bytes |
+| Authentication Type Flags | `0x0023`: Open, WPA-PSK, WPA2-PSK | The same |
+| Encryption Type Flags | `0x000d`: None, TKIP, AES | The same |
+| Config Methods | `0x0480`: physical button, **no display** | `0x0280` |
+| Device Password ID | 4 | 4 |
+| Authenticator | None, there is no key yet | `310b65790462da16` |
+
+There is no flag for SAE. That is the WPA3 problem of this post, visible in two bytes.
+
+After M2, both sides can compute the keys. With the values of this example:
+
+```text
+DHKey      = SHA-256(g^AB mod p)                  2f6a410ec9106258…
+KDK        = HMAC_DHKey(N1 || 02:00:00:00:0c:01 || N2)   1ecc088ce15da750…
+AuthKey    = first 256 bits of the KDF output     d32973f82a5ae522…
+KeyWrapKey = next 128 bits                        1b569c9adcb3fc76c07b479220ff3302
+```
+
+The KDF is HMAC-SHA-256 in counter mode with the label "Wi-Fi Easy and Secure Key Derivation", run three times for 640 bits: AuthKey, KeyWrapKey and an EMSK that WPS does not use. [1]
+
+The **Authenticator** in M2 is the first 8 bytes of HMAC-SHA-256 with AuthKey over **all of M1 followed by M2** without its last attribute. Each later message is chained to the one before in the same way, so no message can be replaced or reordered.
+
+**Look at the times.** Frame 11 comes 124 ms after frame 10, and frame 13 comes 128 ms after frame 12. These are the 1536-bit modular exponentiations on a printer CPU. Everything after M3 takes a few milliseconds, because it is only HMAC and AES. If a slow device fails WPS, look here first. In EAP only the AP retransmits, so a repeated WSC_Start or M2 means that the AP gave up waiting for the device.
+
+---
+
+#### Frames 13 to 17: The Two PIN Halves
+
+---
+
+With the push button, the PIN is `00000000`, so both halves are `0000` and **PSK1 equals PSK2**: `84b8959c5ec6e4a5…` in both cases. That is not a mistake in the example. It is a visible sign that there is no secret.
+
+| Frame | Message | Sends | Receiver can check |
+|---|---|---|---|
+| 13 | M3 | E-Hash1, E-Hash2: commitments | Nothing yet |
+| 14 | M4 | R-Hash1, R-Hash2, and R-SNonce1 encrypted | Printer checks R-Hash1: **first half** |
+| 15 | M5 | E-SNonce1 encrypted | AP checks E-Hash1: first half |
+| 16 | M6 | R-SNonce2 encrypted | Printer checks R-Hash2: **second half** |
+| 17 | M7 | E-SNonce2 encrypted | AP checks E-Hash2: second half |
+
+In the external Registrar attack the roles are reversed: the attacker is the Registrar and the AP is the Enrollee. The AP opens its commitment in M5 only if R-Hash1 was correct. That is where the attacker learns whether the first half of the guess was right, which is the 10,000 + 1,000 problem described below.
+
+M5, M6 and M7 are 120 bytes each. Their Encrypted Settings hold a 16-byte nonce and a 12-byte Key Wrap Authenticator. That is 32 bytes, an exact multiple of the block size, so the padding adds **a whole block of `10` bytes**. hostapd always pads, as PKCS#5 requires, and a receiver must expect it.
+
+---
+
+#### Frame 18: M8 and the Credential
+
+---
+
+![How the network key is carried in M8, from the 802.11 frame to the Credential](../../assets/img/wifi/wps-m8.svg)
+
+On the air the frame is plain 802.11 data. All protection is in one attribute. Decrypted with KeyWrapKey, the 128 bytes are:
+
+```text
+10 0e 00 6a                      Credential, 106 bytes
+   10 26 00 01 01                Network Index 1
+   10 45 00 07 HomeNet           SSID
+   10 03 00 02 00 20             Authentication Type: WPA2-Personal
+   10 0f 00 02 00 08             Encryption Type: AES
+   10 27 00 40 4224811e…fb9786b2 Network Key: 64 hex digits
+   10 20 00 06 02:00:00:00:0c:01 MAC Address of the printer
+10 1e 00 08 69375e39b03ef53c     Key Wrap Authenticator
+06 06 06 06 06 06                padding
+```
+
+The Network Key is **not the passphrase**. It is the 256-bit PSK, PBKDF2 of the passphrase with the SSID, written as hexadecimal. The printer said in M1 that it has no display, so hostapd chose the raw key to spare it 4096 rounds of SHA-1. [1] It works for WPA2. It is exactly the case where `wps_cred_add_sae` cannot help on a WPA3 network, because SAE needs the passphrase.
+
+---
+
+#### Frames 19 to 21: Done, Failure, Deauthentication
+
+---
+
+| Frame | What | Why it is normal |
+|---|---|---|
+| 19 | WSC_Done, Op-Code 5 | The printer has stored the settings |
+| 20 | **EAP-Failure**, Id 6 | The method was only for delivering a key, so it never succeeds |
+| 21 | **Deauthentication, reason 23**, 10 ms later | hostapd disconnects every station 10 ms after an EAP-Failure, because many devices do not leave by themselves [1] |
+
+Reason 23 means "IEEE 802.1X authentication failed". A monitoring system that counts it as an attack or a wrong password will raise an alarm for every WPS success. A wpa_supplicant client may leave first, with reason 3. Both are normal here.
+
+---
+
+#### Frames 22 and 23: The Real Connection
+
+---
+
+Frame 22 is an ordinary Association Request with the RSN element for WPA2-PSK and no WPS element. Frame 23 is message 1 of the 4-way handshake: Key Information `0x008a`, a fresh ANonce, and **no Key Data**. hostapd does not put a PMKID in message 1 for WPA2-PSK, so this frame gives a passive listener nothing to attack offline. [1]
+
+From here on, WPS plays no role. If the 4-way handshake fails now, look at the key in M8, not at WPS.
+
+---
+
+#### Decrypting It Yourself
+
+---
+
+A real capture cannot be decrypted, because each side's Diffie-Hellman private key never leaves the device. In this example the Enrollee's key is published, so you can repeat everything: [wps-decrypt.py](/captures/wps-decrypt.py) reads the capture and needs only the `cryptography` package.
+
+```text
+$ python3 wps-decrypt.py wps-example.pcap
+AuthKey     d32973f82a5ae5228092685bb82dd5285060774cd7a32e8b8fffd7784139b105
+KeyWrapKey  1b569c9adcb3fc76c07b479220ff3302
+M2: Authenticator OK
+M3: Authenticator OK
+M4: Authenticator OK
+    Key Wrap Authenticator OK
+    R-SNonce1: 7144f901b4540d5e1c8c7157717f2416
+M5: Authenticator OK
+    Key Wrap Authenticator OK
+    E-SNonce1: dadafd0f29baca1987397157fa888024
+M6: Authenticator OK
+    Key Wrap Authenticator OK
+    R-SNonce2: 1ac905613d3956170df136768e1369a6
+M7: Authenticator OK
+    Key Wrap Authenticator OK
+    E-SNonce2: 33f83160b56637eace349407618ff78c
+M8: Authenticator OK
+    Key Wrap Authenticator OK
+    Network Index: 01
+    SSID: HomeNet
+    Authentication Type: 0020
+    Encryption Type: 0008
+    Network Key: 4224811e62d33d37f640cf2ff120b71d7051cd27247fbb957e7c3326fb9786b2
+    MAC Address: 020000000c01
+PIN from E-Hash1 and E-Hash2: 00000000 (00000000 is the push-button password)
+```
+
+The last line is the Pixie Dust idea in a few lines of code. Once E-S1 and E-S2 are known, the script tries every half PIN against E-Hash1 and E-Hash2 and needs at most 11,000 HMAC operations, which take milliseconds. Here the secrets come from the decryption. In the 2014 attack they came from a predictable random number generator.
+
+The encryption also shows the limit of the push button. A listener cannot read M8. But an attacker who answers at the right moment does not need to listen. The attacker *is* the Enrollee, and M8 is encrypted for the attacker.
+
+---
+
+#### Reading Order for a WPS Problem
+
+---
+
+1. **Beacon or Probe Response:** is Selected Registrar 1, and is Device Password ID the method you use? Is AP Setup Locked present?
+2. **Probe Requests:** how many different UUID-E values with Device Password ID 4 appeared in the last 120 seconds? More than one means overlap.
+3. **Association:** does the request carry a WPS element, with Version2? Without one, the AP will expect RSN.
+4. **EAP start:** is the identity `WFA-SimpleConfig-Enrollee-1-0`? With a WPS 1.0 client, is there an EAPOL-Start?
+5. **The last M message:** a WSC_NACK or an M2D tells you where it stopped. Read its Configuration Error.
+6. **Timing:** a long gap before M1 or M3, followed by a retransmission, means a slow device.
+7. **After M8:** EAP-Failure and reason 23 are success. Check that the new association has an RSN element that matches the received Authentication Type.
 
 ---
 
@@ -331,6 +587,10 @@ Leave `wps_label` and `wps_pin` unset. The second one becomes a fixed `ap_pin`, 
 | M1, M2, up to M8 | `wps.message_type >= 0x04 && wps.message_type <= 0x0c` |
 | Refusals (NACK) | `wps.message_type == 0x0e` |
 | The reason | `wps.configuration_error != 0` |
+| All EAP-WSC frames | `eap.ext.vendor_id == 0x00372a` |
+| End of a successful exchange | `eap.wps.code == 0x05` |
+| APs in push-button mode for any device | `wps.ext.authorizedmacs == ff:ff:ff:ff:ff:ff` |
+| Disconnection after WPS | `wlan.fixed.reason_code == 23` |
 
 The filter names come from the Wireshark source. [9] Note that the message numbers are not what you expect: M1 is 4, M2 is 5, M2D is 6, and M3 to M8 are 7 to 12.
 
@@ -350,6 +610,8 @@ The filter names come from the Wireshark source. [9] Note that the message numbe
 | Error 18, password authentication failure | Wrong PIN. Check whether the AP's or the client's PIN is expected |
 | AP answers with **M2D** | It is a Registrar, but has no PIN or button press for this client |
 | EAP-Failure after `WSC_Done` | Normal |
+| Deauthentication with reason 23 right after EAP-Failure | Normal. hostapd disconnects the client 10 ms after the end of WPS |
+| Client associates without an RSN element on a WPA2 network | Normal for WPS, if the request carries a WPS element |
 | M8 arrives, then the connection fails | WPA3-only network, or the client does not accept the security type. See the WPA3 section |
 | WPS is missing from the Beacon | Hidden SSID, TKIP only, 6 GHz, or a build without WPS |
 | Works on 2.4 GHz only | WPS is enabled for one interface, or `wps_independent=1` separates them |
@@ -404,7 +666,7 @@ The filter names come from the Wireshark source. [9] Note that the message numbe
 
 The message flow, limits and key formulas were read from the hostapd source, not from the Wi-Fi Alliance WPS specification or from measurements. Other implementations can differ.
 
-[1] hostapd and wpa_supplicant source (snapshot 2026-12-16): `src/wps/`, `src/eap_server/eap_server_wsc.c`, `src/ap/wps_hostapd.c`, `src/ap/ap_config.c`, `wpa_supplicant/wps_supplicant.c`. https://w1.fi/cgit/hostap/ \
+[1] hostapd and wpa_supplicant source (snapshot 2026-12-16): `src/wps/`, `src/eap_server/eap_server_wsc.c`, `src/ap/wps_hostapd.c`, `src/ap/ap_config.c`, `src/ap/ieee802_11.c`, `src/ap/ieee802_1x.c`, `src/ap/sta_info.c`, `src/ap/wpa_auth.c`, `wpa_supplicant/wps_supplicant.c`. https://w1.fi/cgit/hostap/ \
 [2] `hostapd/hostapd.conf` and `hostapd/README-WPS`, same source. https://w1.fi/cgit/hostap/plain/hostapd/README-WPS \
 [3] CERT Coordination Center, VU#723755, "WiFi Protected Setup (WPS) PIN brute force vulnerability," 2011. https://www.kb.cert.org/vuls/id/723755 \
 [4] CISA (US-CERT), Alert TA12-006A, "Wi-Fi Protected Setup (WPS) Vulnerable to Brute-Force Attack," 2012. https://www.cisa.gov/uscert/ncas/alerts/TA12-006A \
@@ -412,4 +674,5 @@ The message flow, limits and key formulas were read from the hostapd source, not
 [6] Wi-Fi Alliance, "WPA3 and Wi-Fi Enhanced Open Deployment Guide," v1.1, 2025. https://www.wi-fi.org/system/files/WPA3%20and%20Wi-Fi%20Enhanced%20Open%20Deployment%20Guide%20v1.1.pdf \
 [7] OpenWrt source, `wifi-scripts` and `hostapd` packages. https://github.com/openwrt/openwrt/tree/main/package/network \
 [8] Android Developers, `WifiManager.startWps`. https://developer.android.com/reference/android/net/wifi/WifiManager \
-[9] Wireshark source, `epan/dissectors/packet-wps.c`. https://github.com/wireshark/wireshark
+[9] Wireshark source, `epan/dissectors/packet-wps.c` and `packet-eap.c`. https://github.com/wireshark/wireshark \
+[10] T. Kivinen and M. Kojo, RFC 3526, "More Modular Exponential (MODP) Diffie-Hellman groups for Internet Key Exchange (IKE)," 2003 (the 1536-bit group 5 prime). https://www.rfc-editor.org/rfc/rfc3526
