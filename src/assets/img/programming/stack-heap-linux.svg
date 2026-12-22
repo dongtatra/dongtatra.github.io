@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Two measured process address spaces side by side: a PIE program on x86-64 Linux and a PIE program on 32-bit ARM Linux with the 3 GiB/1 GiB split. Both have text, data and bss at the bottom, the brk heap above them, shared libraries and thread stacks near the top, and the main stack at the top of user space">
+  <rect x="0.5" y="0.5" width="999" height="599" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="24" y="30" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">Where a C program lives: x86-64 and 32-bit ARM Linux, measured</text>
+  <text x="24" y="50" font-size="11" text-anchor="start" font-weight="400" fill="#727272">Addresses from /proc/self/maps of the same test program. Not to scale: the gaps are terabytes on x86-64 and gigabytes on ARM.</text>
+  <text x="335.0" y="84" font-size="12.5" text-anchor="middle" font-weight="700" fill="#282828">x86-64, Linux 7.0, glibc 2.39</text>
+  <text x="335.0" y="101" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">PIE, setarch -R (ASLR off for readable addresses)</text>
+  <rect x="190" y="116" width="290" height="30" rx="2" fill="#4d4d4d" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="135.0" font-size="11" text-anchor="start" font-weight="700" fill="#ffffff">kernel space</text>
+  <text x="470" y="135.0" font-size="10" text-anchor="end" font-weight="400" fill="#d9d9d9">not mapped for user code</text>
+  <text x="182" y="120" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0xffff800000000000</text>
+  <rect x="190" y="146" width="290" height="22" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="200" y="161.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828"></text>
+  <text x="470" y="161.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">end of user space (128 TiB)</text>
+  <text x="182" y="150" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x00007fffffffffff</text>
+  <rect x="190" y="168" width="290" height="30" rx="2" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="187.0" font-size="11" text-anchor="start" font-weight="700" fill="#282828">[stack]  main thread ↓</text>
+  <text x="470" y="187.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">136 KiB used, limit 8 MiB</text>
+  <text x="182" y="172" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x7ffffffff000</text>
+  <rect x="190" y="198" width="290" height="20" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="200" y="212.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828"></text>
+  <rect x="190" y="218" width="290" height="24" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="234.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">ld-linux, [vdso]</text>
+  <text x="182" y="222" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x7ffff7fc5000</text>
+  <rect x="190" y="242" width="290" height="24" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="258.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">malloc(1 MiB): its own mmap</text>
+  <text x="470" y="258.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">above 128 KiB</text>
+  <text x="182" y="246" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x7ffff7e9e000</text>
+  <rect x="190" y="266" width="290" height="24" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="282.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">libc.so.6</text>
+  <text x="182" y="270" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x7ffff7c00000</text>
+  <rect x="190" y="290" width="290" height="26" rx="2" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="307.0" font-size="11" text-anchor="start" font-weight="700" fill="#282828">thread stack, 8 MiB</text>
+  <text x="182" y="294" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x7ffff7400000</text>
+  <rect x="190" y="316" width="290" height="18" rx="2" fill="#ffffff" stroke="#606060" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="200" y="329.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">guard page ---p</text>
+  <text x="470" y="329.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">4 KiB</text>
+  <text x="182" y="320" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x7ffff73ff000</text>
+  <rect x="190" y="334" width="290" height="46" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="200" y="361.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828"></text>
+  <text x="470" y="361.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">mmap area grows down</text>
+  <rect x="190" y="380" width="290" height="30" rx="2" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="399.0" font-size="11" text-anchor="start" font-weight="700" fill="#282828">[heap]  brk ↑</text>
+  <text x="470" y="399.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">malloc(64) is here</text>
+  <text x="182" y="384" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x555555569000</text>
+  <rect x="190" y="410" width="290" height="22" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="425.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">.bss (rest, anonymous)</text>
+  <text x="470" y="425.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">64 KiB buffer</text>
+  <text x="182" y="414" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x555555559000</text>
+  <rect x="190" y="432" width="290" height="22" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="447.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">.data + start of .bss  rw-p</text>
+  <text x="182" y="436" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x555555558000</text>
+  <rect x="190" y="454" width="290" height="22" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="469.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">.rodata  r--p</text>
+  <text x="182" y="458" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x555555556000</text>
+  <rect x="190" y="476" width="290" height="22" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="491.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">.text  r-xp</text>
+  <text x="182" y="480" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x555555555000</text>
+  <rect x="190" y="498" width="290" height="22" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="200" y="513.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">ELF headers  r--p</text>
+  <text x="470" y="513.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">PIE base</text>
+  <text x="182" y="502" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x555555554000</text>
+  <rect x="190" y="520" width="290" height="40" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="200" y="544.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828"></text>
+  <text x="470" y="544.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">ASLR offset, then nothing</text>
+  <rect x="190" y="560" width="290" height="22" rx="2" fill="#ffffff" stroke="#606060" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="200" y="575.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">unmappable: mmap_min_addr</text>
+  <text x="470" y="575.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">64 KiB</text>
+  <text x="182" y="564" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x10000</text>
+  <text x="825.0" y="84" font-size="12.5" text-anchor="middle" font-weight="700" fill="#282828">ARMv7, Linux 6.12 armmp, QEMU virt</text>
+  <text x="825.0" y="101" font-size="10.5" text-anchor="middle" font-weight="400" fill="#727272">PIE, ASLR on: 32-bit addresses, 3 GiB for the process</text>
+  <rect x="680" y="116" width="290" height="30" rx="2" fill="#4d4d4d" stroke="#606060" stroke-width="1.2"/>
+  <text x="690" y="135.0" font-size="11" text-anchor="start" font-weight="700" fill="#ffffff">kernel space (VMSPLIT_3G)</text>
+  <text x="960" y="135.0" font-size="10" text-anchor="end" font-weight="400" fill="#d9d9d9">PAGE_OFFSET</text>
+  <text x="672" y="120" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0xc0000000</text>
+  <rect x="680" y="146" width="290" height="22" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="690" y="161.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">[vectors]  0xffff0000 is above, in kernel space</text>
+  <rect x="680" y="168" width="290" height="30" rx="2" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="690" y="187.0" font-size="11" text-anchor="start" font-weight="700" fill="#282828">[stack]  main thread ↓</text>
+  <text x="960" y="187.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">limit 8 MiB</text>
+  <text x="672" y="172" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0xbec35000</text>
+  <rect x="680" y="198" width="290" height="20" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="690" y="212.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828"></text>
+  <rect x="680" y="218" width="290" height="24" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="690" y="234.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">ld-linux-armhf.so.3</text>
+  <text x="672" y="222" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0xb6fb6000</text>
+  <rect x="680" y="242" width="290" height="24" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="690" y="258.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">libc.so.6</text>
+  <text x="672" y="246" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0xb6e70000</text>
+  <rect x="680" y="266" width="290" height="24" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="690" y="282.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">malloc(1 MiB): its own mmap</text>
+  <text x="960" y="282.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">above 128 KiB</text>
+  <text x="672" y="270" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0xb6d6f008</text>
+  <rect x="680" y="290" width="290" height="26" rx="2" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="690" y="307.0" font-size="11" text-anchor="start" font-weight="700" fill="#282828">thread stack, 8 MiB</text>
+  <text x="672" y="294" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0xb656f000</text>
+  <rect x="680" y="316" width="290" height="18" rx="2" fill="#ffffff" stroke="#606060" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="690" y="329.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">guard page ---p</text>
+  <text x="960" y="329.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">4 KiB</text>
+  <text x="672" y="320" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0xb656e000</text>
+  <rect x="680" y="334" width="290" height="22" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="690" y="349.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828"></text>
+  <text x="960" y="349.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">mmap area grows down</text>
+  <rect x="680" y="356" width="290" height="30" rx="2" fill="#e2e2e2" stroke="#606060" stroke-width="1.2"/>
+  <text x="690" y="375.0" font-size="11" text-anchor="start" font-weight="700" fill="#282828">[heap]  brk ↑</text>
+  <text x="960" y="375.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">random offset</text>
+  <text x="672" y="360" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x01887000</text>
+  <rect x="680" y="386" width="290" height="22" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="690" y="401.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">.data + .bss  rw-p</text>
+  <text x="672" y="390" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x00420000</text>
+  <rect x="680" y="408" width="290" height="22" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="690" y="423.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">.rodata, RELRO  r--p</text>
+  <text x="672" y="412" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x0041f000</text>
+  <rect x="680" y="430" width="290" height="22" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="690" y="445.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">.text  r-xp</text>
+  <text x="960" y="445.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">PIE base, 8 random bits</text>
+  <text x="672" y="434" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x00400000</text>
+  <rect x="680" y="452" width="290" height="22" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="690" y="467.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828"></text>
+  <rect x="680" y="474" width="290" height="22" rx="2" fill="#f4f4f4" stroke="#606060" stroke-width="1.2"/>
+  <text x="690" y="489.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">static, non-PIE: .text at</text>
+  <text x="960" y="489.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">ARM link address</text>
+  <text x="672" y="478" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x00010000</text>
+  <rect x="680" y="496" width="290" height="18" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="690" y="509.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828"></text>
+  <rect x="680" y="514" width="290" height="22" rx="2" fill="#ffffff" stroke="#606060" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="690" y="529.0" font-size="11" text-anchor="start" font-weight="400" fill="#282828">unmappable: mmap_min_addr</text>
+  <text x="960" y="529.0" font-size="10" text-anchor="end" font-weight="400" fill="#727272">4 KiB on Debian armhf</text>
+  <text x="672" y="518" font-size="10" text-anchor="end" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0x1000</text>
+</svg>
