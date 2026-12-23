@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 578" width="900" height="578" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Horizontal bar chart of median round-trip time for a 64-byte message between two processes. Spinning on shared memory takes 0.1 microseconds. Every mechanism that sleeps takes 6 to 17 microseconds: futex 8.7 across cores and 6.1 on one core, eventfd 8.3 and 6.6, POSIX message queue 8.0 and 7.6, pipe 8.9 and 6.9, System V message queue 8.6 and 7.8, real-time signal 9.6 and 8.3, UNIX stream socket 8.6 and 13.3, UNIX datagram 11.3 and 9.8, seqpacket 11.1 and 9.5, UDP loopback 13.8 and 13.1, TCP loopback 16.8 and 16.3.">
+  <rect x="0.5" y="0.5" width="899" height="577" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="30" y="28" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">Round-trip time of a 64-byte message between two processes (median of 100 000)</text>
+  <rect x="250" y="44" width="14" height="12" rx="2" fill="#4d4d4d" stroke="#4d4d4d" stroke-width="0" />
+  <text x="270" y="54" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">different cores (2 and 4)</text>
+  <rect x="450" y="44" width="14" height="12" rx="2" fill="#a9a9a9" stroke="#a9a9a9" stroke-width="0" />
+  <text x="470" y="54" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">same core</text>
+  <line x1="250.0" y1="76" x2="250.0" y2="488" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="313.3333333333333" y1="76" x2="313.3333333333333" y2="488" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="376.6666666666667" y1="76" x2="376.6666666666667" y2="488" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="440.0" y1="76" x2="440.0" y2="488" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="503.33333333333337" y1="76" x2="503.33333333333337" y2="488" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="566.6666666666667" y1="76" x2="566.6666666666667" y2="488" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="630.0" y1="76" x2="630.0" y2="488" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="693.3333333333334" y1="76" x2="693.3333333333334" y2="488" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="756.6666666666667" y1="76" x2="756.6666666666667" y2="488" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="820.0" y1="76" x2="820.0" y2="488" stroke="#eeeeee" stroke-width="1"/>
+  <text x="240" y="94" font-size="11" text-anchor="end" font-weight="400" fill="#282828">shared memory, spinning</text>
+  <path d="M250,80 H251.58333333333331 Q253.16666666666666,80 253.16666666666666,81.58333333333333 V90.41666666666667 Q253.16666666666666,92 251.58333333333331,92 H250 Z" fill="#4d4d4d"/>
+  <text x="259.16666666666663" y="90" font-size="10" text-anchor="start" font-weight="600" fill="#282828">0.1</text>
+  <text x="256" y="104" font-size="9.5" text-anchor="start" font-weight="400" fill="#727272">same core: never finishes; the spinner holds the CPU until preempted</text>
+  <text x="240" y="128" font-size="11" text-anchor="end" font-weight="400" fill="#282828">futex on shared memory</text>
+  <path d="M250,114 H521.5 Q525.5,114 525.5,118 V122 Q525.5,126 521.5,126 H250 Z" fill="#4d4d4d"/>
+  <text x="531.5" y="124" font-size="10" text-anchor="start" font-weight="600" fill="#282828">8.7</text>
+  <path d="M250,128 H439.16666666666663 Q443.16666666666663,128 443.16666666666663,132 V136 Q443.16666666666663,140 439.16666666666663,140 H250 Z" fill="#a9a9a9"/>
+  <text x="449.16666666666663" y="138" font-size="10" text-anchor="start" font-weight="400" fill="#4d4d4d">6.1</text>
+  <text x="240" y="162" font-size="11" text-anchor="end" font-weight="400" fill="#282828">eventfd</text>
+  <path d="M250,148 H508.83333333333337 Q512.8333333333334,148 512.8333333333334,152 V156 Q512.8333333333334,160 508.83333333333337,160 H250 Z" fill="#4d4d4d"/>
+  <text x="518.8333333333334" y="158" font-size="10" text-anchor="start" font-weight="600" fill="#282828">8.3</text>
+  <path d="M250,162 H455.0 Q459.0,162 459.0,166 V170 Q459.0,174 455.0,174 H250 Z" fill="#a9a9a9"/>
+  <text x="465.0" y="172" font-size="10" text-anchor="start" font-weight="400" fill="#4d4d4d">6.6</text>
+  <text x="240" y="196" font-size="11" text-anchor="end" font-weight="400" fill="#282828">POSIX message queue</text>
+  <path d="M250,182 H499.33333333333337 Q503.33333333333337,182 503.33333333333337,186 V190 Q503.33333333333337,194 499.33333333333337,194 H250 Z" fill="#4d4d4d"/>
+  <text x="509.33333333333337" y="192" font-size="10" text-anchor="start" font-weight="600" fill="#282828">8.0</text>
+  <path d="M250,196 H486.66666666666663 Q490.66666666666663,196 490.66666666666663,200 V204 Q490.66666666666663,208 486.66666666666663,208 H250 Z" fill="#a9a9a9"/>
+  <text x="496.66666666666663" y="206" font-size="10" text-anchor="start" font-weight="400" fill="#4d4d4d">7.6</text>
+  <text x="240" y="230" font-size="11" text-anchor="end" font-weight="400" fill="#282828">pipe</text>
+  <path d="M250,216 H527.8333333333334 Q531.8333333333334,216 531.8333333333334,220 V224 Q531.8333333333334,228 527.8333333333334,228 H250 Z" fill="#4d4d4d"/>
+  <text x="537.8333333333334" y="226" font-size="10" text-anchor="start" font-weight="600" fill="#282828">8.9</text>
+  <path d="M250,230 H464.5 Q468.5,230 468.5,234 V238 Q468.5,242 464.5,242 H250 Z" fill="#a9a9a9"/>
+  <text x="474.5" y="240" font-size="10" text-anchor="start" font-weight="400" fill="#4d4d4d">6.9</text>
+  <text x="240" y="264" font-size="11" text-anchor="end" font-weight="400" fill="#282828">System V message queue</text>
+  <path d="M250,250 H518.3333333333333 Q522.3333333333333,250 522.3333333333333,254 V258 Q522.3333333333333,262 518.3333333333333,262 H250 Z" fill="#4d4d4d"/>
+  <text x="528.3333333333333" y="260" font-size="10" text-anchor="start" font-weight="600" fill="#282828">8.6</text>
+  <path d="M250,264 H493.0 Q497.0,264 497.0,268 V272 Q497.0,276 493.0,276 H250 Z" fill="#a9a9a9"/>
+  <text x="503.0" y="274" font-size="10" text-anchor="start" font-weight="400" fill="#4d4d4d">7.8</text>
+  <text x="240" y="298" font-size="11" text-anchor="end" font-weight="400" fill="#282828">real-time signal (sigwaitinfo)</text>
+  <path d="M250,284 H550.0 Q554.0,284 554.0,288 V292 Q554.0,296 550.0,296 H250 Z" fill="#4d4d4d"/>
+  <text x="560.0" y="294" font-size="10" text-anchor="start" font-weight="600" fill="#282828">9.6</text>
+  <path d="M250,298 H508.83333333333337 Q512.8333333333334,298 512.8333333333334,302 V306 Q512.8333333333334,310 508.83333333333337,310 H250 Z" fill="#a9a9a9"/>
+  <text x="518.8333333333334" y="308" font-size="10" text-anchor="start" font-weight="400" fill="#4d4d4d">8.3</text>
+  <text x="240" y="332" font-size="11" text-anchor="end" font-weight="400" fill="#282828">UNIX stream socket</text>
+  <path d="M250,318 H518.3333333333333 Q522.3333333333333,318 522.3333333333333,322 V326 Q522.3333333333333,330 518.3333333333333,330 H250 Z" fill="#4d4d4d"/>
+  <text x="528.3333333333333" y="328" font-size="10" text-anchor="start" font-weight="600" fill="#282828">8.6</text>
+  <path d="M250,332 H667.1666666666667 Q671.1666666666667,332 671.1666666666667,336 V340 Q671.1666666666667,344 667.1666666666667,344 H250 Z" fill="#a9a9a9"/>
+  <text x="677.1666666666667" y="342" font-size="10" text-anchor="start" font-weight="400" fill="#4d4d4d">13.3</text>
+  <text x="240" y="366" font-size="11" text-anchor="end" font-weight="400" fill="#282828">UNIX datagram socket</text>
+  <path d="M250,352 H603.8333333333334 Q607.8333333333334,352 607.8333333333334,356 V360 Q607.8333333333334,364 603.8333333333334,364 H250 Z" fill="#4d4d4d"/>
+  <text x="613.8333333333334" y="362" font-size="10" text-anchor="start" font-weight="600" fill="#282828">11.3</text>
+  <path d="M250,366 H556.3333333333334 Q560.3333333333334,366 560.3333333333334,370 V374 Q560.3333333333334,378 556.3333333333334,378 H250 Z" fill="#a9a9a9"/>
+  <text x="566.3333333333334" y="376" font-size="10" text-anchor="start" font-weight="400" fill="#4d4d4d">9.8</text>
+  <text x="240" y="400" font-size="11" text-anchor="end" font-weight="400" fill="#282828">UNIX seqpacket socket</text>
+  <path d="M250,386 H597.5 Q601.5,386 601.5,390 V394 Q601.5,398 597.5,398 H250 Z" fill="#4d4d4d"/>
+  <text x="607.5" y="396" font-size="10" text-anchor="start" font-weight="600" fill="#282828">11.1</text>
+  <path d="M250,400 H546.8333333333334 Q550.8333333333334,400 550.8333333333334,404 V408 Q550.8333333333334,412 546.8333333333334,412 H250 Z" fill="#a9a9a9"/>
+  <text x="556.8333333333334" y="410" font-size="10" text-anchor="start" font-weight="400" fill="#4d4d4d">9.5</text>
+  <text x="240" y="434" font-size="11" text-anchor="end" font-weight="400" fill="#282828">UDP over loopback</text>
+  <path d="M250,420 H683.0 Q687.0,420 687.0,424 V428 Q687.0,432 683.0,432 H250 Z" fill="#4d4d4d"/>
+  <text x="693.0" y="430" font-size="10" text-anchor="start" font-weight="600" fill="#282828">13.8</text>
+  <path d="M250,434 H660.8333333333333 Q664.8333333333333,434 664.8333333333333,438 V442 Q664.8333333333333,446 660.8333333333333,446 H250 Z" fill="#a9a9a9"/>
+  <text x="670.8333333333333" y="444" font-size="10" text-anchor="start" font-weight="400" fill="#4d4d4d">13.1</text>
+  <text x="240" y="468" font-size="11" text-anchor="end" font-weight="400" fill="#282828">TCP over loopback</text>
+  <path d="M250,454 H778.0 Q782.0,454 782.0,458 V462 Q782.0,466 778.0,466 H250 Z" fill="#4d4d4d"/>
+  <text x="788.0" y="464" font-size="10" text-anchor="start" font-weight="600" fill="#282828">16.8</text>
+  <path d="M250,468 H762.1666666666667 Q766.1666666666667,468 766.1666666666667,472 V476 Q766.1666666666667,480 762.1666666666667,480 H250 Z" fill="#a9a9a9"/>
+  <text x="772.1666666666667" y="478" font-size="10" text-anchor="start" font-weight="400" fill="#4d4d4d">16.3</text>
+  <line x1="250" y1="76" x2="250" y2="488" stroke="#9a9a9a" stroke-width="1"/>
+  <text x="250.0" y="504" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">0</text>
+  <text x="313.3333333333333" y="504" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">2</text>
+  <text x="376.6666666666667" y="504" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">4</text>
+  <text x="440.0" y="504" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">6</text>
+  <text x="503.33333333333337" y="504" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">8</text>
+  <text x="566.6666666666667" y="504" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">10</text>
+  <text x="630.0" y="504" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">12</text>
+  <text x="693.3333333333334" y="504" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">14</text>
+  <text x="756.6666666666667" y="504" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">16</text>
+  <text x="820.0" y="504" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">18</text>
+  <text x="535.0" y="522" font-size="10.5" text-anchor="middle" font-weight="400" fill="#4d4d4d">microseconds per round trip</text>
+  <text x="30" y="546" font-size="10" text-anchor="start" font-weight="400" fill="#727272">Linux 7.0, AMD Ryzen 5 5625U (Zen 3), powersave governor, default mitigations. Every blocking mechanism makes 2 context switches per</text>
+  <text x="30" y="561" font-size="10" text-anchor="start" font-weight="400" fill="#727272">round trip, except the UNIX stream socket on one core: 3.9.</text>
+</svg>

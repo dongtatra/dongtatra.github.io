@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" width="900" height="400" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Two data paths. With a pipe, socket or message queue, write copies the data from process A into a kernel buffer and read copies it out to process B: two copies, two system calls and a wake-up per message. With shared memory, both processes map the same page frames, so data is written in place and the kernel is involved only for sleeping and waking.">
+  <rect x="0.5" y="0.5" width="899" height="399" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="30" y="28" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">Where the bytes go: a copy through the kernel, or the same pages mapped twice</text>
+  <text x="230" y="56" font-size="12" text-anchor="middle" font-weight="700" fill="#282828">Pipe, UNIX socket, message queue</text>
+  <text x="670" y="56" font-size="12" text-anchor="middle" font-weight="700" fill="#282828">Shared memory (shm_open or memfd, then mmap)</text>
+  <rect x="30" y="68" width="400" height="280" rx="8" fill="#ffffff" stroke="#d0d0d0" stroke-width="1" />
+  <rect x="50" y="84" width="150" height="64" rx="6" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="125" y="104" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">process A</text>
+  <text x="125" y="122" font-size="10.5" text-anchor="middle" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">char buf[64]</text>
+  <text x="125" y="138" font-size="10" text-anchor="middle" font-weight="400" fill="#727272" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">write(fd, buf, 64)</text>
+  <rect x="260" y="84" width="150" height="64" rx="6" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="335" y="104" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">process B</text>
+  <text x="335" y="122" font-size="10.5" text-anchor="middle" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">char buf[64]</text>
+  <text x="335" y="138" font-size="10" text-anchor="middle" font-weight="400" fill="#727272" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">read(fd, buf, 64)</text>
+  <line x1="40" y1="172" x2="420" y2="172" stroke="#9a9a9a" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="415" y="166" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">user</text>
+  <text x="415" y="184" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">kernel</text>
+  <rect x="110" y="214" width="240" height="62" rx="6" fill="#4d4d4d" stroke="#606060" stroke-width="1" />
+  <text x="230" y="236" font-size="11.5" text-anchor="middle" font-weight="700" fill="#ffffff">kernel buffer</text>
+  <text x="230" y="252" font-size="9.5" text-anchor="middle" font-weight="400" fill="#e2e2e2">pipe: ring of 16 pages · socket: sk_buff</text>
+  <text x="230" y="266" font-size="9.5" text-anchor="middle" font-weight="400" fill="#e2e2e2">queue · mq: msg_msg list</text>
+  <line x1="125" y1="148" x2="157.12112594834375" y2="206.7357731626857" stroke="#282828" stroke-width="1.8"/>
+  <polygon points="160,212 159.4,203.8 153.4,207.1" fill="#282828"/>
+  <text x="138" y="196" font-size="10" text-anchor="end" font-weight="700" fill="#282828">copy 1</text>
+  <text x="138" y="208" font-size="9" text-anchor="end" font-weight="400" fill="#727272" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">copy_from_user</text>
+  <line x1="300" y1="212" x2="332.05043379177056" y2="155.2249458545779" stroke="#282828" stroke-width="1.8"/>
+  <polygon points="335,150 328.4,154.9 334.3,158.2" fill="#282828"/>
+  <text x="322" y="196" font-size="10" text-anchor="start" font-weight="700" fill="#282828">copy 2</text>
+  <text x="322" y="208" font-size="9" text-anchor="start" font-weight="400" fill="#727272" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">copy_to_user</text>
+  <text x="230" y="300" font-size="10.5" text-anchor="middle" font-weight="600" fill="#282828">per message: 2 copies, 2 system calls,</text>
+  <text x="230" y="316" font-size="10.5" text-anchor="middle" font-weight="600" fill="#282828">and a wake-up if B is asleep</text>
+  <text x="230" y="336" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">kernel keeps order, boundaries and flow control</text>
+  <rect x="470" y="68" width="400" height="280" rx="8" fill="#ffffff" stroke="#d0d0d0" stroke-width="1" />
+  <rect x="490" y="84" width="160" height="64" rx="6" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="570" y="104" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">process A</text>
+  <text x="570" y="122" font-size="9.5" text-anchor="middle" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">p = mmap(…) = 0x7f3a…000</text>
+  <text x="570" y="138" font-size="10" text-anchor="middle" font-weight="400" fill="#727272" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">p-&gt;data[i] = …</text>
+  <rect x="700" y="84" width="160" height="64" rx="6" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="780" y="104" font-size="11.5" text-anchor="middle" font-weight="700" fill="#282828">process B</text>
+  <text x="780" y="122" font-size="9.5" text-anchor="middle" font-weight="400" fill="#4d4d4d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">p = mmap(…) = 0x7f91…000</text>
+  <text x="780" y="138" font-size="10" text-anchor="middle" font-weight="400" fill="#727272" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">p-&gt;data[i] = …</text>
+  <line x1="480" y1="172" x2="860" y2="172" stroke="#9a9a9a" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="855" y="166" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">user</text>
+  <text x="855" y="184" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">kernel</text>
+  <rect x="590" y="214" width="160" height="62" rx="6" fill="#e2e2e2" stroke="#606060" stroke-width="1" />
+  <text x="670" y="238" font-size="11" text-anchor="middle" font-weight="700" fill="#282828">the same page frames</text>
+  <text x="670" y="256" font-size="9.5" text-anchor="middle" font-weight="400" fill="#4d4d4d">tmpfs / shmem pages</text>
+  <line x1="560" y1="148" x2="625.5718271279864" y2="207.9513848027304" stroke="#282828" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <polygon points="630,212 626.8,204.4 622.2,209.4" fill="#282828"/>
+  <line x1="780" y1="148" x2="714.4281728720136" y2="207.9513848027304" stroke="#282828" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <polygon points="710,212 717.8,209.4 713.2,204.4" fill="#282828"/>
+  <text x="555" y="196" font-size="9.5" text-anchor="end" font-weight="400" fill="#727272">page table</text>
+  <text x="785" y="196" font-size="9.5" text-anchor="start" font-weight="400" fill="#727272">page table</text>
+  <text x="670" y="300" font-size="10.5" text-anchor="middle" font-weight="600" fill="#282828">per message: no copy by the kernel,</text>
+  <text x="670" y="316" font-size="10.5" text-anchor="middle" font-weight="600" fill="#282828">no system call unless someone must sleep</text>
+  <text x="670" y="336" font-size="10" text-anchor="middle" font-weight="400" fill="#727272">ordering, locking and wake-ups are yours (futex, eventfd)</text>
+  <text x="30" y="380" font-size="10.5" text-anchor="start" font-weight="400" fill="#727272">Each process sees the shared pages at its own virtual address, so the region must hold offsets, not pointers.</text>
+</svg>
