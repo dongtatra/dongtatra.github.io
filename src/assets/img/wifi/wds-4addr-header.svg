@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 384" width="900" height="384" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="Byte map of a captured 4-address QoS Data frame: Frame Control 88 43 with To DS, From DS and Protected set, Duration, Address 1 the receiver (root AP), Address 2 the transmitter (downstream AP), Address 3 the destination (broadcast), Sequence Control, Address 4 the source host, QoS Control, the CCMP header, the encrypted LLC/SNAP and ARP payload, and the MIC">
+  <rect x="0.5" y="0.5" width="899" height="383" rx="10" fill="#ffffff" stroke="#e7e7e7"/>
+  <text x="30" y="28" font-size="13.5" text-anchor="start" font-weight="700" fill="#282828">A 4-address data frame on the wire: frame 38, an ARP broadcast from hext1, as captured (encrypted)</text>
+
+  <rect x="30" y="70" width="104" height="46" rx="0" fill="#4d4d4d" stroke="#606060" stroke-width="1" />
+  <text x="82.0" y="88" font-size="10.5" text-anchor="middle" font-weight="700" fill="#ffffff">Frame Control</text>
+  <text x="82.0" y="105" font-size="10.5" text-anchor="middle" font-weight="400" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">88 43</text>
+  <text x="30" y="64" font-size="9.5" text-anchor="start" font-weight="400" fill="#727272">0</text>
+  <rect x="134" y="70" width="104" height="46" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1" />
+  <text x="186.0" y="88" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">Duration</text>
+  <text x="186.0" y="105" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">00 00</text>
+  <text x="134" y="64" font-size="9.5" text-anchor="middle" font-weight="400" fill="#727272">2</text>
+  <rect x="238" y="70" width="312" height="46" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1" />
+  <text x="394.0" y="88" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">Address 1 = RA</text>
+  <text x="394.0" y="105" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">02:00:00:00:00:00</text>
+  <text x="238" y="64" font-size="9.5" text-anchor="middle" font-weight="400" fill="#727272">4</text>
+  <rect x="550" y="70" width="312" height="46" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1" />
+  <text x="706.0" y="88" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">Address 2 = TA</text>
+  <text x="706.0" y="105" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">02:00:00:00:01:00</text>
+  <text x="550" y="64" font-size="9.5" text-anchor="middle" font-weight="400" fill="#727272">10</text>
+  <rect x="30" y="146" width="312" height="46" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1" />
+  <text x="186.0" y="164" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">Address 3 = DA</text>
+  <text x="186.0" y="181" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">ff:ff:ff:ff:ff:ff</text>
+  <text x="30" y="140" font-size="9.5" text-anchor="start" font-weight="400" fill="#727272">16</text>
+  <rect x="342" y="146" width="104" height="46" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1" />
+  <text x="394.0" y="164" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">Seq Ctrl</text>
+  <text x="394.0" y="181" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">90 00</text>
+  <text x="342" y="140" font-size="9.5" text-anchor="middle" font-weight="400" fill="#727272">22</text>
+  <rect x="446" y="146" width="312" height="46" rx="0" fill="#e2e2e2" stroke="#606060" stroke-width="1" />
+  <text x="602.0" y="164" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">Address 4 = SA</text>
+  <text x="602.0" y="181" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">02:00:00:00:c1:01</text>
+  <text x="446" y="140" font-size="9.5" text-anchor="middle" font-weight="400" fill="#727272">24</text>
+  <rect x="758" y="146" width="104" height="46" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1" />
+  <text x="810.0" y="164" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">QoS Ctrl</text>
+  <text x="810.0" y="181" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">00 00</text>
+  <text x="758" y="140" font-size="9.5" text-anchor="middle" font-weight="400" fill="#727272">30</text>
+  <text x="862" y="140" font-size="9.5" text-anchor="middle" font-weight="400" fill="#727272">32</text>
+  <rect x="30" y="222" width="416" height="46" rx="0" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="238.0" y="240" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">CCMP header: PN 12, Ext IV, key 0</text>
+  <text x="238.0" y="257" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0c 00 00 20 00 00 00 00</text>
+  <text x="30" y="216" font-size="9.5" text-anchor="start" font-weight="400" fill="#727272">32</text>
+  <rect x="446" y="222" width="312" height="46" rx="0" fill="#ffffff" stroke="#606060" stroke-width="1" stroke-dasharray="4 3" />
+  <text x="602.0" y="240" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">encrypted: LLC/SNAP + ARP (36 bytes)</text>
+  <text x="602.0" y="257" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">…</text>
+  <text x="446" y="216" font-size="9.5" text-anchor="middle" font-weight="400" fill="#727272">40</text>
+  <rect x="758" y="222" width="104" height="46" rx="0" fill="#f4f4f4" stroke="#606060" stroke-width="1" />
+  <text x="810.0" y="240" font-size="10.5" text-anchor="middle" font-weight="700" fill="#282828">MIC (8)</text>
+  <text x="810.0" y="257" font-size="10.5" text-anchor="middle" font-weight="400" fill="#282828" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">9a e2 … a3</text>
+  <text x="758" y="216" font-size="9.5" text-anchor="middle" font-weight="400" fill="#727272">76</text>
+  <text x="862" y="216" font-size="9.5" text-anchor="middle" font-weight="400" fill="#727272">84</text>
+  <text x="30" y="298" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">Frame Control 88 43: type Data, subtype QoS Data; flags 0x43 = To DS + From DS + Protected. A 3-address frame from a station would carry 0x41.</text>
+  <text x="30" y="316" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">RA/TA name the two radios of the hop; DA/SA name the end hosts. A broadcast DA still goes to one receiver: the RA is the peer AP, and it is acknowledged.</text>
+  <text x="30" y="334" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">CCMP covers the extra address: with both DS bits set, Address 4 is part of the AAD, and so is the TID from QoS Control. The nonce uses Address 2.</text>
+  <text x="30" y="352" font-size="10.5" text-anchor="start" font-weight="400" fill="#4d4d4d">The header is 30 bytes with Address 4, 32 with QoS Control, and 36 with an HT Control field (+HTC), before any security header.</text>
+</svg>
