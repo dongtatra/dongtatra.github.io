@@ -1,6 +1,6 @@
 ---
 title: '802.11k and 802.11v'
-description: 'How 802.11k (Radio Resource Measurement) and 802.11v (BSS Transition Management) help clients find and choose the next AP: Neighbor Reports, Beacon Reports, BTM Request and Response, the frame formats, the status codes, how to capture and debug them, and how they combine with 802.11r.'
+description: 'How 802.11k (Radio Resource Measurement) and 802.11v (BSS Transition Management) help clients find and choose the next AP: Neighbor Reports, Beacon Reports, BTM Request and Response, the frame formats, the status codes, a worked Neighbor Report and BSS Transition exchange decoded byte by byte, how to capture and debug them, and how they combine with 802.11r.'
 pubDate: 'Nov 12 2024'
 heroImage: '../../assets/hero/roaming.jpg'
 category: 'Wi-Fi'
@@ -345,6 +345,25 @@ A request for something that the peer did not advertise is a sender error. For m
 * How an AP builds its neighbor list.
 * The steering policy: how often to ask, when to stop asking, and which target to prefer.
 * What a receiver does on a token mismatch. In practice the frame is dropped.
+
+### A Neighbor Report and a BSS Transition, Frame by Frame
+
+---
+
+The tables above describe the format. This section walks one small roaming decision through six frames, byte by byte. The topology: a client associated to an AP at `02:00:00:00:00:00` (SSID "MeshLab"), with two neighbors in range: AP1 at `02:00:00:00:00:01` (channel 36, operating class 115, same FT mobility domain) and AP2 at `02:00:00:00:00:02` (channel 149, operating class 124, a different mobility domain). All three advertise RM and BTM support.
+
+1. The client's link to the serving AP is weakening, and it asks for candidates: a **Neighbor Report Request** carrying an SSID element to scope the answer to this ESS, with Dialog Token 1.
+2. The AP answers with a **Neighbor Report Response**, Dialog Token 1 copied back, listing both neighbors as Neighbor Report elements. AP1's BSSID Information sets the Mobility Domain bit; AP2's does not, so the client already knows which candidate supports a fast transition.
+3. Before recommending AP1, the AP wants to confirm the client can actually hear it, and sends a **Beacon Request**: active mode, operating class 115, channel 36, a wildcard BSSID and an SSID subelement. Its Measurement Token (7) is a separate matching key from the Dialog Token (2), exactly as the capability table earlier on this page describes.
+4. The client answers with a **Beacon Report**: Measurement Token 7 copied back, RCPI 110 (−55 dBm) and RSNI 80 (30 dB) measured on AP1 — strong enough to steer towards.
+5. Satisfied, the AP sends an unsolicited **BTM Request**: Dialog Token 3, chosen by the AP since no Query preceded it. Request Mode sets *Preferred Candidate List Included* and *Disassociation Imminent*; the candidate list holds both neighbors, each carrying a BSS Transition Candidate Preference subelement — 255 (best) for AP1, 200 for AP2. A Disassociation Timer of 50 TBTTs (about 5.1 s) gives the client time to act on its own before the AP disassociates it anyway.
+6. The client **accepts**: a BTM Response with Status 0 and Dialog Token 3 copied back, carrying AP1 as the Target BSSID. From here the client runs its own transition to AP1 — an 802.11r FT exchange, since the two share a mobility domain — which is outside this exchange.
+
+Click a frame, then a field: the Request Mode and BSSID Information bitfields are broken out down to the bit, and the line below names the Wireshark field where one exists.
+
+<figure class="explainer" data-explainer="packets" data-frames="kv"></figure>
+
+These are **constructed examples, not a recording**. I built them field by field from the frame formats in IEEE 802.11-2020 (Radio Measurement action, clause 9.6.5; WNM action, clause 9.6.13; the Neighbor Report element, clause 9.4.2.36), and every element length, nested offset and bitfield shown above was computed from the field values by a script rather than typed by hand. Reserved bits are 0, and the exchange omits what the standard does not require to make this particular roam: PMF protection, acknowledgements, and the Query that could have preceded the BTM Request.
 
 ### How k, v and r Work Together
 

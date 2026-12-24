@@ -1358,6 +1358,7 @@ const FRAME_SETS: Record<string, { title: string; load: () => Promise<{ frames: 
 	mrsno: { title: 'RSN overriding on an AP MLD, frame by frame (captured)', load: () => import('./mrsno-frames') },
 	easymesh: { title: 'An EasyMesh agent onboarding, CMDU by CMDU (captured)', load: () => import('./easymesh-frames') },
 	wds: { title: 'A WDS backhaul: Multi-AP association and 4-address frames (captured)', load: () => import('./wds-frames') },
+	kv: { title: 'A Neighbor Report and a BSS Transition, frame by frame', load: () => import('./kv-frames') },
 };
 // The post picks a set with data-frames="…"; the default is the MLO one.
 async function packets(fig: HTMLElement) {
