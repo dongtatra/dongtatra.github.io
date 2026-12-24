@@ -20,6 +20,8 @@ Three amendments to IEEE 802.11 address this, and each solves a different part o
 | **802.11v** | Wireless Network Management (WNM) | **Suggest** | Lets the network ask the client to move to a better AP |
 | **802.11r** | Fast BSS Transition | **Move fast** | Makes the move itself quick. See [802.11r Fast Roaming](/blog/802_11r_fast_roaming/) |
 
+---
+
 <div style="text-align: center;">
 
 ![802.11k gives the client information, 802.11v lets the network guide it, and 802.11r makes the move quick](../../assets/img/roaming/kv_roles.png)
@@ -46,6 +48,8 @@ An important point from the start: none of these features forces the client to d
 | 3 | Link Measurement Report | Result, with TPC and RCPI/RSNI |
 | 4 | Neighbor Report Request | Client asks the AP for nearby APs |
 | 5 | Neighbor Report Response | AP answers with a list of neighbors |
+
+---
 
 For roaming, two features matter most: the Neighbor Report and the Beacon Report.
 
@@ -77,6 +81,8 @@ Each candidate carries the information that a client needs to prioritize it:
 | PHY Type | OFDM, HT, VHT, HE and so on |
 | Subelements | Optional extras, such as a preference value or location information |
 
+---
+
 The AP does not discover its neighbors by itself. The list comes from configuration or from a controller (for example a controller that knows the position and channel of every AP), so a Neighbor Report is only as good as the list that someone provides.
 
 ---
@@ -101,6 +107,8 @@ The AP sends a Beacon Request (measurement type 5) that names an operating class
 | Active | The client sends Probe Requests and collects the answers |
 | Beacon table | The client reports what it already knows, without scanning |
 
+---
+
 The Beacon Report lists, for each BSS the client heard, its BSSID, channel, and two quality values:
 
 * RCPI (Received Channel Power Indicator), `dBm = RCPI / 2 − 110`.
@@ -122,6 +130,8 @@ This lets the AP (or a controller) decide with the *client's* view, which can di
 | Link Measurement | Path loss and Transmit Power Control (TPC) information |
 | Location (LCI, civic) | Where the AP or station is |
 
+---
+
 These feed channel planning and network optimization more than roaming itself.
 
 ---
@@ -139,6 +149,8 @@ The AP and the station announce support in the Extended Capabilities element, in
 | 6 | BSS Transition Management Query | STA → AP, optional: "do you know a better AP for me?" |
 | 7 | BSS Transition Management Request | AP → STA: "please move to one of these" |
 | 8 | BSS Transition Management Response | STA → AP: accept or reject |
+
+---
 
 <div style="text-align: center;">
 
@@ -174,6 +186,8 @@ The request contains a Request Mode field and a few timers, and optionally a can
 | 3 | BSS termination included |
 | 4 | ESS disassociation imminent |
 
+---
+
 Other fields:
 
 * Disassociation Timer (in TBTTs): how long until the AP disassociates the client, if bit 2 is set.
@@ -207,6 +221,8 @@ The client answers with a status code:
 | 7 | Reject, no suitable candidates |
 | 8 | Reject, the client is leaving the ESS |
 
+---
+
 An accept is a promise to move, not the move itself. The client then roams with its normal procedure, for example 802.11r Fast BSS Transition or a regular reassociation.
 
 ---
@@ -222,6 +238,8 @@ BTM is a suggestion. The client may reject it, ignore it, or accept it and then 
 | BTM Request, no disassociation bit | Gentle | Many clients ignore it |
 | BTM Request with Disassociation Imminent and a timer | Strong. A cooperating client moves | A client that ignores it is disassociated when the timer expires |
 | Deauthentication or blocking probe/auth responses | Forced | Breaks the client's connection, and some clients retry or fail badly. Use as a last resort |
+
+---
 
 A good steering policy asks first with BTM, uses the disassociation timer carefully, and keeps a per-client rejection count so that it does not keep asking a client that always refuses.
 
@@ -250,6 +268,8 @@ BTM is the most used part, but WNM defines more:
 
 The amendments define a number of rules that the sender must follow. They are easy to overlook, and they are the cause of many interoperability problems. The rules below are taken from IEEE 802.11-2020 (RRM in clause 11.11, WNM in clause 11.22, frame formats in clauses 9.4 and 9.6). Check the exact wording in the standard before you rely on a detail.
 
+---
+
 #### Transaction matching: the Dialog Token
 
 ---
@@ -265,6 +285,8 @@ The Dialog Token is a one-octet field that pairs a request with its response. Th
 | Link Measurement Request → Report (k) | The Report copies the token |
 | WNM Sleep Mode, DMS, TIM Broadcast (v) | Each request and response pair copies the token in the same way |
 
+---
+
 <div style="text-align: center;">
 
 ![Dialog Token matching in BSS Transition Management: the token chosen in the Query is copied in the Request and the Response, and an unsolicited Request starts a new token](../../assets/img/roaming/dialog_token.png)
@@ -274,6 +296,8 @@ The Dialog Token is a one-octet field that pairs a request with its response. Th
 Radio Measurement frames have a second matching key. Each Measurement Request element carries a Measurement Token, which is nonzero and unique inside that frame, and the matching Measurement Report element copies it. A receiver pairs a report with a request by the Dialog Token of the frame *and* the Measurement Token of the element.
 
 The standard states what the sender must do. It says much less about a receiver that gets a mismatched token, and implementations normally ignore such a frame.
+
+---
 
 #### Capability preconditions
 
@@ -290,6 +314,8 @@ The standard states what the sender must do. It says much less about a receiver 
 
 A request for something that the peer did not advertise is a sender error. For measurements the peer answers with the Incapable bit.
 
+---
+
 #### State and frame validity
 
 ---
@@ -298,6 +324,8 @@ A request for something that the peer did not advertise is a sender error. For m
 * Both categories are robust action frames. When PMF (802.11w) is negotiated, they must be protected, and an unprotected frame is discarded.
 * A response is mandatory. A STA that receives a BTM Request sends a BTM Response. A STA that cannot or will not run a measurement answers with a Report that has the Incapable, Refused or Late bit set. It does not stay silent.
 * Direction matters. The Query, the Neighbor Report Request and the Link Measurement Request come from the STA. The BTM Request and the Neighbor Report Response come from the AP. Measurement Requests and Reports work in both directions, which is why an AP can ask a client for a Beacon Report.
+
+---
 
 #### Field presence and value rules
 
@@ -314,12 +342,16 @@ A request for something that the peer did not advertise is a sender error. For m
 | Validity Interval | In TBTTs. After it expires, the STA should no longer use the candidate list |
 | Optional fields | Present only if the Request Mode bits say so, so a receiver parses by the bits and not by length alone |
 
+---
+
 **BTM Response**
 
 | Status | Field rule |
 |--------|-----------|
 | 0 (accept) | The Target BSSID field is present. For other statuses it is absent |
 | 5 (termination delay requested) | The BSS Termination Delay field is present |
+
+---
 
 **Neighbor Report element**
 
@@ -337,6 +369,8 @@ A request for something that the peer did not advertise is a sender error. For m
 
 **General:** senders set reserved bits to 0 and receivers ignore them, and a receiver skips optional subelements that it does not know.
 
+---
+
 #### What the standard does not constrain
 
 ---
@@ -345,6 +379,8 @@ A request for something that the peer did not advertise is a sender error. For m
 * How an AP builds its neighbor list.
 * The steering policy: how often to ask, when to stop asking, and which target to prefer.
 * What a receiver does on a token mismatch. In practice the frame is dropped.
+
+---
 
 ### A Neighbor Report and a BSS Transition, Frame by Frame
 
@@ -364,6 +400,8 @@ Click a frame, then a field: the Request Mode and BSSID Information bitfields ar
 <figure class="explainer" data-explainer="packets" data-frames="kv"></figure>
 
 These are **constructed examples, not a recording**. I built them field by field from the frame formats in IEEE 802.11-2020 (Radio Measurement action, clause 9.6.5; WNM action, clause 9.6.13; the Neighbor Report element, clause 9.4.2.36), and every element length, nested offset and bitfield shown above was computed from the field values by a script rather than typed by hand. Reserved bits are 0, and the exchange omits what the standard does not require to make this particular roam: PMF protection, acknowledgements, and the Query that could have preceded the BTM Request.
+
+---
 
 ### How k, v and r Work Together
 
@@ -399,6 +437,8 @@ To see what is really happening, capture on the monitor interface (or on the AP)
 | `wlan.tag.number == 70` | RM Enabled Capabilities element |
 | `wlan.tag.number == 127` | Extended Capabilities element |
 | `wlan.tag.number == 52` | Neighbor Report element |
+
+---
 
 A checklist when roaming assistance does not seem to work:
 
