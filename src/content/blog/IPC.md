@@ -509,4 +509,4 @@ On an embedded system, a few more rules help:
 [3] Linux 7.0 source: `fs/pipe.c`, `net/unix/af_unix.c`, `ipc/mqueue.c`, `ipc/msg.c`, `mm/memfd.c`, `fs/eventfd.c`, `kernel/futex/`, `kernel/signal.c`. https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git \
 [4] Linux kernel documentation, "Hardware vulnerabilities" (SRSO, TSA, Spectre v2) and the `mitigations=` parameter. https://docs.kernel.org/admin-guide/hw-vuln/index.html \
 [5] U. Drepper, "Futexes Are Tricky," 2011. https://www.akkadia.org/drepper/futex.pdf \
-[6] Code examples for UNIX and network sockets, message queues, shared memory and signals: https://github.com/ducndc/linux-system-programming
+[6] Code examples for UNIX and network sockets, message queues, shared memory and signals: https://github.com/DongTaTra/linux-system-programming

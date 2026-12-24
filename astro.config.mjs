@@ -9,7 +9,7 @@ import rehypeKatex from "rehype-katex";
 
 // https://astro.build/config
 export default defineConfig({
-	site: 'https://ducndc.github.io',
+	site: 'https://dongtatra.github.io',
 	base: '/',
 	integrations: [sitemap()],
 	markdown: {

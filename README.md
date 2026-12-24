@@ -1,6 +1,6 @@
-# ducndc.github.io
+# dongtatra.github.io
 
-Personal blog of Chung Duc Nguyen Dang (Wi-Fi, EasyMesh, embedded Linux, photography, poetry), built with [Astro](https://astro.build) and deployed to GitHub Pages.
+Personal blog of DongTaTra (Wi-Fi, EasyMesh, embedded Linux, photography, poetry), built with [Astro](https://astro.build) and deployed to GitHub Pages.
 
 ## Stack
 
