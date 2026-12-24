@@ -2,18 +2,20 @@
 title: 'Wi-Fi Overview'
 description: 'A practical overview of 802.11 frame types, WPA2/WPA3 security, the connection flow, 4-way handshake troubleshooting, DFS, MCS and CCA.'
 pubDate: 'May 14 2023'
-updatedDate: 'Oct 10 2026'
+updatedDate: 'Dec 24 2026'
 heroImage: '../../assets/hero/wifi.jpg'
 category: 'Wi-Fi'
 ---
 
-This post is a field reference for Wi-Fi engineers. It walks through the 802.11 frame families, how a station joins a network, what WPA2 and WPA3 actually change, and the three mechanisms that most often explain "the Wi-Fi is slow" tickets: DFS, MCS and CCA.
+This is the field reference I reach for when a ticket says "the Wi-Fi is slow" or "clients keep dropping": the 802.11 frame families, what a station actually does to join a network, what WPA2 and WPA3 change under the hood, and the three mechanisms that explain most real-world Wi-Fi problems — DFS, MCS and CCA. None of this is exotic; it is the handful of facts that separate a guess from a diagnosis.
 
 ---
 
 ### 802.11 Frame Types
 
 ---
+
+Every 802.11 frame falls into one of three types, and the type alone tells you most of what you need to know before reading a capture: whether it carries user traffic, whether it needs a reply, and whether it is even encrypted.
 
 | Frame Type | Function                            | Examples                                  |
 |------------|-------------------------------------|-------------------------------------------|
@@ -26,6 +28,8 @@ This post is a field reference for Wi-Fi engineers. It walks through the 802.11 
 #### Management Frames
 
 ---
+
+Management frames run the connection lifecycle, and almost all of them are sent in the clear even on a protected network — only the robust subset (Deauth, Disassoc, and a few Action frames) can be encrypted, and only when PMF is negotiated.
 
 | Message                      | Function |
 |------------------------------|----------|
@@ -43,6 +47,8 @@ This post is a field reference for Wi-Fi engineers. It walks through the 802.11 
 #### Control Frames
 
 ---
+
+Control frames never carry a payload; their only job is to make the medium-access rules (CSMA/CA, acknowledgement, scheduling) actually work. Lose these in a capture and you lose the ability to explain retries and stalls.
 
 | Message                    | Function |
 |----------------------------|----------|
@@ -75,7 +81,7 @@ Frames with both ToDS and FromDS set use the 4-address format, which is the basi
 
 ---
 
-Every frame starts with a Frame Control field that tells the receiver what kind of frame follows. Its Type and Subtype bits are exactly what Wireshark's `wlan.fc.type_subtype` filter matches on.
+Every frame starts with a Frame Control field that tells the receiver what kind of frame follows. Its Type and Subtype bits are exactly what Wireshark's `wlan.fc.type_subtype` filter matches on, and the Duration field right after it is what every other station on the channel uses to set its NAV — so a malformed Frame Control or Duration field does not just confuse one receiver, it can desynchronize the whole BSS's view of who may transmit.
 
 ![802.11 MAC frame format and Frame Control field](../../assets/img/wifi/mac-frame-format.svg)
 
@@ -84,6 +90,8 @@ Every frame starts with a Frame Control field that tells the receiver what kind 
 ### Security: WPA/WPA2/WPA3
 
 ---
+
+Everything that protects a Wi-Fi link reduces to three questions: how is the shared key established, how is it proven without being sent, and which frames are actually protected by it. WPA2 and WPA3 answer all three differently.
 
 | Message                           | Function |
 |-----------------------------------|----------|
@@ -106,7 +114,7 @@ Every frame starts with a Frame Control field that tells the receiver what kind 
 | Authentication frames | Open System                                       | SAE Commit/Confirm |
 | Handshake             | 4-way EAPOL                                       | SAE, then the same 4-way EAPOL to derive the PTK and GTK |
 
-WPA3 transition mode (WPA2 and WPA3 on the same SSID) keeps older clients working, but it also keeps the WPA2 attack surface alive. See [WPA3](/blog/wpa3/) for the full story.
+The one line worth remembering from this table: WPA3 does not replace the 4-way handshake, it precedes it with SAE so that both sides arrive at the handshake holding a PMK an attacker cannot brute-force offline. WPA3 transition mode (WPA2 and WPA3 on the same SSID) keeps older clients working, but it also keeps the WPA2 attack surface alive — it is a migration tool, not an end state. See [WPA3](/blog/wpa3/) for the full story.
 
 ---
 
@@ -125,7 +133,7 @@ The sequence for a typical client joining a protected network:
 
 ![Wi-Fi connection message flow](../../assets/img/wifi/wifi-message.png)
 
-For roaming with the same security context, see [802.11r Fast Roaming](/blog/802_11r_fast_roaming/).
+Every one of these six steps is a place a connection can stall, and knowing the order is what turns "it won't connect" into "it got through association but never saw an EAPOL Msg1" — a materially different, and much smaller, problem. For roaming with the same security context, see [802.11r Fast Roaming](/blog/802_11r_fast_roaming/).
 
 ---
 
@@ -133,7 +141,7 @@ For roaming with the same security context, see [802.11r Fast Roaming](/blog/802
 
 ---
 
-After authentication (and EAP, for Enterprise) both sides share the PMK. The 4-way handshake proves that both sides hold the same PMK without ever sending it, and derives the fresh keys that protect the traffic: the PTK for unicast and the GTK for broadcast and multicast.
+After authentication (and EAP, for Enterprise) both sides share the PMK. The 4-way handshake proves that both sides hold the same PMK without ever sending it, and derives the fresh keys that protect the traffic: the PTK for unicast and the GTK for broadcast and multicast. The ANonce and SNonce exchanged in Msg1 and Msg2 are also what makes the PTK unique to this session — the same PMK produces a different PTK every time.
 
 ![4-way handshake message exchange between STA and AP](../../assets/img/wifi/four-way-handshake.svg)
 
@@ -153,7 +161,7 @@ The red notes mark where the common failures from the next section show up.
 | Handshake loop (Msg1 retries)  | The STA keeps returning Msg2 with a bad MIC, so the AP retries Msg1 until it gives up |
 | Msg3 rejected                  | The RSNE in Msg3 differs from the one in the (Re)Association exchange. The STA treats it as a downgrade attempt and disconnects |
 
-Most of these end with a Deauthentication carrying reason code 15 (4-way handshake timeout). Reason code 17 points specifically at an RSNE mismatch.
+Most of these end with a Deauthentication carrying reason code 15 (4-way handshake timeout). Reason code 17 points specifically at an RSNE mismatch between the handshake and the (Re)Association or Beacon/Probe Response — almost always a configuration change applied to the AP mid-session, or two radios of the same AP advertising inconsistent security settings.
 
 To read the handshake in Wireshark, capture it in full (from the Probe or Association exchange through Msg4), then add the PSK under Edit > Preferences > Protocols > IEEE 802.11 > Decryption keys.
 
@@ -185,7 +193,7 @@ Useful display filters for the capture above:
 
 ---
 
-DFS is a requirement for 5 GHz Wi-Fi to share spectrum with radar systems (weather, military and satellite). It was introduced in IEEE 802.11h in 2003. The rule is simple: before using a radar-protected channel the AP must prove the channel is free, and while using it the AP must leave immediately if radar appears.
+DFS is a requirement for 5 GHz Wi-Fi to share spectrum with radar systems (weather, military and satellite). It was introduced in IEEE 802.11h in 2003. The rule is simple: before using a radar-protected channel the AP must prove the channel is free, and while using it the AP must leave immediately if radar appears. Get this wrong in deployment planning and you inherit intermittent, hard-to-reproduce outages that look nothing like a radar event.
 
 #### DFS Channels
 
@@ -202,7 +210,7 @@ DFS is a requirement for 5 GHz Wi-Fi to share spectrum with radar systems (weath
 
 ![5 GHz channel map showing DFS and non-DFS channels](../../assets/img/wifi/channel-map-5ghz.svg)
 
-Wider channels make DFS hard to avoid: at 80 MHz only 36-48 and 149-161 are DFS-free, and every 160 MHz channel in this plan needs DFS.
+Wider channels make DFS hard to avoid: at 80 MHz only 36-48 and 149-161 are DFS-free, and every 160 MHz channel in this plan needs DFS. A network designed around non-DFS channels alone is a network designed around 2.4 GHz and a handful of 5 GHz channels — fine for a small deployment, a real constraint at scale.
 
 The 2.4 GHz and 6 GHz bands do not use DFS. Exact channel availability differs by regulatory domain, so always check the local rules.
 
@@ -253,7 +261,7 @@ Before Wi-Fi arrived, one of the main users of the 5 GHz band was Terminal Doppl
 
 ---
 
-A Modulation and Coding Scheme (MCS) is an index that defines how a frame is transmitted: the **modulation** (bits per subcarrier) and the **coding rate** (how much of the transmitted data is useful rather than error-correction overhead). A higher MCS gives a higher data rate but needs a better signal-to-noise ratio. Rate adaptation constantly chooses the highest MCS the channel can support.
+A Modulation and Coding Scheme (MCS) is an index that defines how a frame is transmitted: the **modulation** (bits per subcarrier) and the **coding rate** (how much of the transmitted data is useful rather than error-correction overhead). A higher MCS gives a higher data rate but needs a better signal-to-noise ratio. Rate adaptation constantly chooses the highest MCS the channel can support — on Linux, that is the job of the Minstrel-HT algorithm in mac80211, probing nearby rates and tracking their success ratio rather than reacting to RSSI alone.
 
 ![Constellation diagrams from BPSK to 4096-QAM with the matching MCS ranges](../../assets/img/wifi/mcs-constellations.svg)
 
@@ -280,22 +288,27 @@ Wi-Fi 7 (EHT) adds MCS 12 and 13 with 4096-QAM at rates 3/4 and 5/6. See [Wi-Fi 
 
 The PHY rate follows from the table and the channel parameters:
 
-```
-Rate = (N_SD x N_BPSCS x R x N_SS) / T_SYM
-```
+$$
+\text{Rate} = \frac{N_{SD} \times N_{BPSCS} \times R \times N_{SS}}{T_{SYM}}
+$$
 
-N_SD is the number of data subcarriers, N_BPSCS the bits per subcarrier, R the coding rate, N_SS the number of spatial streams and T_SYM the symbol duration (for HE: 12.8 us plus the guard interval).
+Where:
+- $N_{SD}$ is the number of data subcarriers
+- $N_{BPSCS}$ is the number of coded bits per subcarrier
+- $R$ is the coding rate
+- $N_{SS}$ is the number of spatial streams
+- $T_{SYM}$ is the symbol duration (for HE: 12.8 μs plus the guard interval)
 
-Example: HE, 80 MHz (980 data subcarriers), MCS 11, 2 spatial streams, 0.8 us guard interval:
+Example: HE, 80 MHz (980 data subcarriers), MCS 11, 2 spatial streams, 0.8 μs guard interval:
 
-```
-Rate = (980 x 10 x 5/6 x 2) / 13.6 us = ~1201 Mbps
-```
+$$
+\text{Rate} = \frac{980 \times 10 \times \frac{5}{6} \times 2}{13.6\ \mu s} \approx 1201 \text{ Mbps}
+$$
 
 Two things to keep in mind when reading MCS values:
 
 - In HT, the MCS index also encodes the number of streams (0 to 7 for one stream, 8 to 15 for two). In VHT, HE and EHT the index and the stream count are separate.
-- The receiver sensitivity requirement drops steeply as MCS rises: roughly -82 dBm for MCS 0 versus about -50 dBm for MCS 11 on a 20 MHz channel. The top MCS values are only reachable close to the AP.
+- The receiver sensitivity requirement drops steeply as MCS rises: roughly -82 dBm for MCS 0 versus about -50 dBm for MCS 11 on a 20 MHz channel. The top MCS values are only reachable close to the AP — a client three rooms away reporting a low MCS is not a bug, it is physics.
 
 <a href="https://mcsindex.net/" target="_blank">MCS Table (HT/VHT/HE) - MCSINDEX.NET</a><br>
 
@@ -305,7 +318,7 @@ Two things to keep in mind when reading MCS values:
 
 ---
 
-Clear Channel Assessment (CCA) is the mechanism a Wi-Fi device uses to decide whether the medium is idle or busy before it transmits. It is the physical carrier-sense part of CSMA/CA, and it works together with the NAV (virtual carrier sense), which is set from the Duration field of overheard frames.
+Clear Channel Assessment (CCA) is the mechanism a Wi-Fi device uses to decide whether the medium is idle or busy before it transmits. It is the physical carrier-sense part of CSMA/CA, and it works together with the NAV (virtual carrier sense), which is set from the Duration field of overheard frames. A device that gets CCA wrong either transmits into someone else's frame or defers to noise it should have ignored — both show up as throughput loss, for opposite reasons.
 
 CCA operates in two modes:
 
@@ -329,7 +342,7 @@ CCA operates in two modes:
 - The detection threshold is much lower than ED (about -82 dBm on a 20 MHz primary channel), so Wi-Fi signals defer other Wi-Fi devices at far greater distances than raw noise does.
 - Once a preamble is decoded, the channel is busy for the duration signalled in the frame.
 
-The two thresholds split the signal range into three zones:
+The 20 dB gap between the two thresholds is not an oversight: a device can decode a valid preamble at much lower power than it can distinguish arbitrary energy from noise, so Wi-Fi is deliberately more polite to other Wi-Fi than to everything else on the channel. The two thresholds split the signal range into three zones:
 
 ![CCA thresholds: preamble detection and energy detection levels](../../assets/img/wifi/cca-thresholds.svg)
 
@@ -372,7 +385,7 @@ Divide `channel busy time` by `channel active time` to get the busy percentage f
 
 ---
 
-Hidden nodes are the classic case where CCA alone is not enough. Two stations that are both in range of the AP, but not of each other, never see each other's transmissions. RTS/CTS fixes this by letting the AP announce the reservation to everyone in its range.
+Hidden nodes are the classic case where CCA alone is not enough. Two stations that are both in range of the AP, but not of each other, never see each other's transmissions. RTS/CTS fixes this by letting the AP announce the reservation to everyone in its range — at the cost of two extra control frames per data exchange, which is why it is usually enabled selectively (by frame size threshold) rather than for every transmission.
 
 ![Hidden node problem and the RTS/CTS remedy](../../assets/img/wifi/hidden-node.svg)
 
