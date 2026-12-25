@@ -1,8 +1,8 @@
 ---
 title: 'Block Ack'
-description: 'How Block Ack works in 802.11: agreement setup with ADDBA, the Block Ack bitmap, immediate and delayed modes, A-MPDU, teardown and troubleshooting.'
+description: 'How Block Ack works in 802.11: agreement setup with ADDBA, the Block Ack bitmap, immediate and delayed modes, A-MPDU, teardown and troubleshooting, with a full agreement decoded frame by frame, byte by byte.'
 pubDate: 'August 12 2024'
-updatedDate: 'Nov 21 2026'
+updatedDate: 'Dec 25 2026'
 heroImage: '../../assets/hero/blockack.jpg'
 category: 'Wi-Fi'
 ---
@@ -187,6 +187,26 @@ The reason code in DELBA tells you why:
 
 ---
 
+### A Block Ack Agreement, Frame by Frame
+
+---
+
+The sections above describe the format. This walks one agreement through its whole life, five frames end to end: an AP forwarding buffered video to a station, agreeing on a window, recovering a block with two losses, and tearing the agreement down. The topology: an AP at `02:00:00:00:00:00` and a station at `02:00:00:00:0a:01`, already associated, negotiating Block Ack for TID 4 (video).
+
+1. The AP, as originator, sends an **ADDBA Request** for TID 4: Dialog Token 1, immediate BA Policy, a Buffer Size of 64 MPDUs, A-MSDU Supported set, and a Timeout of 0 (no idle expiry).
+2. The station replies with an **ADDBA Response**: Dialog Token 1 copied back, Status Code 0 (accept), and the same Block Ack Parameter Set echoed. The agreement now exists for TID 4, AP-to-station.
+3. Traffic flows for a while — A-MPDUs carrying Normal Ack/Implicit BAR, each acknowledged with an implicit BlockAck after SIFS — until the AP needs to recover the window explicitly and sends a **BlockAckReq**: TID_INFO 4, Compressed Bitmap set, Starting Sequence Number 100.
+4. The station answers with a **BlockAck** carrying the same SSN and a compressed bitmap of `0xb7`: the same eight-MPDU window as the Block Ack bitmap figure earlier on this page, with sequence numbers 103 and 106 lost and due for retransmission.
+5. Later, with no more video queued for this TID, the AP ends the agreement with a **DELBA**: Initiator bit set (the AP tore it down), TID 4, Reason Code 37 (END_BA) — the ordinary, non-error teardown from the reason-code table above.
+
+Click a frame, then a field: the Block Ack Parameter Set, the BA/BAR Control field and the compressed bitmap are broken out down to the bit, and the line below names the Wireshark field where one exists.
+
+<figure class="explainer" data-explainer="packets" data-frames="blockack"></figure>
+
+These are **constructed examples, not a recording**. I built them field by field from the frame formats in IEEE 802.11-2020 (Block Ack action — ADDBA Request/Response and DELBA, clause 9.6.4; the BlockAckReq and BlockAck control frames, clause 9.3.1.8/9.3.1.9), and every element length, offset and bitfield shown above was computed from the field values by a script rather than typed by hand. Reserved bits are 0, and the exchange omits what a real capture would also carry: the data MPDUs themselves, and PMF protection on the two Action frames. Neither the BlockAckReq nor the BlockAck is itself acknowledged — that is what the Ack Policy bit inside the BA/BAR Control field means.
+
+---
+
 ### Troubleshooting
 
 ---
@@ -221,7 +241,7 @@ cat /sys/kernel/debug/ieee80211/phy0/netdev:wlan0/stations/<peer-mac>/agg_status
 
 ---
 
-- IEEE Std 802.11-2020: block acknowledgment procedures, the ADDBA/DELBA action frames, the BlockAckReq and BlockAck control frames, and the QoS Control Ack Policy subfield
+- IEEE Std 802.11-2020: block acknowledgment procedures; the Block Ack action frames — ADDBA Request/Response and DELBA — in clause 9.6.4; the BlockAckReq and BlockAck control frames in clause 9.3.1.8/9.3.1.9; and the QoS Control Ack Policy subfield
 - IEEE Std 802.11e-2005, which introduced Block Ack (immediate and delayed)
 - IEEE Std 802.11n-2009, which added A-MPDU, HT-immediate Block Ack with the compressed bitmap, and the implicit BAR
 - IEEE Std 802.11ax-2021, which added the 256-MPDU window, the BA Type field and Multi-STA BlockAck

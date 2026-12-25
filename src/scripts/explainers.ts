@@ -1359,6 +1359,7 @@ const FRAME_SETS: Record<string, { title: string; load: () => Promise<{ frames: 
 	easymesh: { title: 'An EasyMesh agent onboarding, CMDU by CMDU (captured)', load: () => import('./easymesh-frames') },
 	wds: { title: 'A WDS backhaul: Multi-AP association and 4-address frames (captured)', load: () => import('./wds-frames') },
 	kv: { title: 'A Neighbor Report and a BSS Transition, frame by frame', load: () => import('./kv-frames') },
+	blockack: { title: 'A Block Ack agreement, frame by frame', load: () => import('./blockack-frames') },
 };
 // The post picks a set with data-frames="…"; the default is the MLO one.
 async function packets(fig: HTMLElement) {
