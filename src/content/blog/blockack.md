@@ -108,6 +108,8 @@ The originator sends QoS data frames, and the **Ack Policy** subfield of the QoS
 | 11 Block Ack | do not respond now; the acknowledgment is requested later with an explicit BlockAckReq |
 | 10 No Ack | never acknowledged (not used for Block Ack traffic) |
 
+---
+
 Without aggregation (the original 802.11e scheme), the frames carry the Block Ack policy and are spaced a SIFS apart, followed by a BlockAckReq. With A-MPDU, the frames carry Normal Ack/Implicit BAR and travel in one PPDU. Either way, the block may not exceed the negotiated buffer size, and it must fit the TXOP limit of the access category.
 
 The recipient keeps a record of which sequence numbers it has received. When the originator asks for an acknowledgment, the recipient reports that record in a BlockAck frame.
@@ -162,6 +164,8 @@ The window and the bitmap have grown with each generation:
 | 802.11ac | Wi-Fi 5          | 64 MPDUs       | 64 bits |
 | 802.11ax | Wi-Fi 6          | 256 MPDUs      | 32, 64, 128 or 256 bits |
 | 802.11be | Wi-Fi 7          | 1024 MPDUs     | up to 512 or 1024 bits |
+
+---
 
 A larger window lets an AP keep very wide channels busy, as covered in [Wi-Fi 7](/blog/wifi7/). It also needs more buffer memory on every client. Wi-Fi 6 also adds the Multi-STA BlockAck, which lets the AP acknowledge frames from several stations in one response after a Trigger-based uplink transmission. To make room for these variants, 802.11ax redefines bits 1 to 4 of the BA Control field as a 4-bit **BA Type** (Basic, Compressed, Extended Compressed, Multi-TID, GCR, GLK-GCR, Multi-STA), replacing the separate Multi-TID, Compressed Bitmap and GCR bits shown in the frame format figure above.
 
@@ -219,6 +223,8 @@ These are **constructed examples, not a recording**. I built them field by field
 | The same sequence number retried often   | The bitmap keeps showing the same hole: poor signal, interference or a hidden node |
 | Traffic arrives in bursts                | A lost MPDU blocks the head of the recipient's reorder buffer |
 
+---
+
 Useful Wireshark filters:
 
 | Purpose                           | Filter |
@@ -228,6 +234,8 @@ Useful Wireshark filters:
 | BlockAck only                     | `wlan.fc.type_subtype == 0x19` |
 | ADDBA Responses that were declined | `wlan.fixed.category_code == 3 && wlan.fixed.action_code == 1 && wlan.fixed.status_code != 0` |
 | Retransmissions                   | `wlan.fc.retry == 1` |
+
+---
 
 On Linux, mac80211 shows the active agreements per station in debugfs, including the TID, window size and starting sequence number for each direction:
 
